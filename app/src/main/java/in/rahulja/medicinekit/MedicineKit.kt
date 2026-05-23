@@ -30,12 +30,7 @@ import `in`.rahulja.medicinekit.utils.coil.IconMapper
 import `in`.rahulja.medicinekit.utils.extensions.createNotificationChannel
 
 
-import androidx.work.Configuration
-
-class MedicineKit : Application(), SingletonImageLoader.Factory, Configuration.Provider {
-
-    override val workManagerConfiguration: Configuration
-        get() = Configuration.Builder().build()
+class MedicineKit : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
