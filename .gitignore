@@ -18,3 +18,31 @@ output.json
 .jules/
 GEMINI.md
 .kotlin/
+kotlin-js-store/
+
+# Build outputs (normalized)
+build/
+out/
+target/
+dist/
+coverage/
+*.aab
+
+# IDE / editor
+.vscode/
+
+# Worktrees / code index
+.worktrees/
+.codegraph/
+.opencode/
+
+# Python / Node artifacts (if scripts added)
+__pycache__/
+.venv/
+venv/
+node_modules/
+.ruff_cache/
+
+# Flutter artifacts (harmless on native project)
+.dart_tool/
+.flutter-plugins-dependencies
