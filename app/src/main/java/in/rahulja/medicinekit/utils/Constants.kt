@@ -6,7 +6,6 @@ import `in`.rahulja.medicinekit.BuildConfig
 // ======================== Yandex ========================
 const val AUTH_URL_YANDEX = "https://oauth.yandex.ru/authorize"
 val CLIENT_ID_YANDEX = BuildConfig.CLIENT_ID_YANDEX
-val CLIENT_SECRET_YANDEX = BuildConfig.CLIENT_SECRET_YANDEX
 const val REDIRECT_URI_YANDEX = "app://auth/auth_yandex?code={code}"
 const val TOKEN_URL_YANDEX = "https://oauth.yandex.ru/token"
 

@@ -1,13 +1,21 @@
 package `in`.rahulja.medicinekit.data.dto
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
 import `in`.rahulja.medicinekit.utils.BLANK
 import `in`.rahulja.medicinekit.utils.enums.DoseType
 
 @Serializable
-@Entity(tableName = "intakes_taken")
+@Entity(
+    tableName = "intakes_taken",
+    indices = [
+        Index(value = ["medicineId"]),
+        Index(value = ["intakeId"]),
+        Index(value = ["alarmId"])
+    ]
+)
 data class IntakeTaken(
     @PrimaryKey(autoGenerate = true)
     val takenId: Long = 0L,

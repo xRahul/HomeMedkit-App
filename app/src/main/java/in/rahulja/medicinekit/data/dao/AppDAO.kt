@@ -59,11 +59,30 @@ interface AppDAO {
     @Query("SELECT COUNT(*) FROM images WHERE image = :fileName")
     suspend fun getImageCount(fileName: String): Int
 
-    @Query("UPDATE medicines SET prodAmount = prodAmount - :amount WHERE id = :id")
+    @Query("UPDATE medicines SET prodAmount = MAX(prodAmount - :amount, 0) WHERE id = :id")
     suspend fun intakeMedicine(id: Long, amount: Double)
 
     @Query("UPDATE medicines SET prodAmount = prodAmount + :amount WHERE id = :id")
     suspend fun untakeMedicine(id: Long, amount: Double)
+
+    @Transaction
+    suspend fun takeMedicineAndUpdateStock(taken: IntakeTaken): Long {
+        insertTaken(taken)
+        intakeMedicine(taken.medicineId, taken.amount)
+        return taken.takenId
+    }
+
+    @Transaction
+    suspend fun untakeMedicineAndRestoreStock(takenId: Long) {
+        val taken = getTakenByIdSync(takenId)
+        if (taken != null && taken.taken) {
+            untakeMedicine(taken.medicineId, taken.amount)
+            setTaken(takenId, false, 0)
+        }
+    }
+
+    @Query("SELECT * FROM intakes_taken WHERE takenId = :id")
+    suspend fun getTakenByIdSync(id: Long): IntakeTaken?
 
     @Insert
     suspend fun insertImages(image: List<Image>)
@@ -73,7 +92,8 @@ interface AppDAO {
 
     @Transaction
     suspend fun updateImages(images: List<Image>) {
-        images.firstOrNull()?.let { deleteImages(it.medicineId) }
+        val medicineId = images.firstOrNull()?.medicineId ?: return
+        deleteImages(medicineId)
         insertImages(images)
     }
 
@@ -81,7 +101,7 @@ interface AppDAO {
     suspend fun syncMedicines(medicines: Iterable<Medicine>) {
         upsertMedicines(medicines)
         val ids = medicines.map { it.id }
-        deleteMissingMedicines(ids)
+        if (ids.isNotEmpty()) deleteMissingMedicines(ids)
     }
 
     @Query("DELETE FROM images WHERE medicineId = :medicineId")
@@ -95,7 +115,12 @@ interface AppDAO {
 
     @Transaction
     suspend fun syncImages(images: Iterable<Image>) {
-        insertImages(images.toList())
+        val imageList = images.toList()
+        if (imageList.isNotEmpty()) {
+            val medicineIds = imageList.map { it.medicineId }.distinct()
+            medicineIds.forEach { deleteImages(it) }
+        }
+        insertImages(imageList)
     }
 
     @Query("DELETE FROM images")

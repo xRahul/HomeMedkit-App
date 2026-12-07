@@ -57,6 +57,22 @@ class ActionImport<I>(
 }
 
 object DataManager {
+    private val ALLOWED_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif")
+
+    private fun isSafeImageEntry(entry: ZipEntry, baseDir: File): Boolean {
+        val name = entry.name
+        if (name.isBlank()) return false
+        if (name.contains("..") || name.startsWith("/") || name.contains("//")) return false
+        val ext = name.substringAfterLast(".", "").lowercase()
+        if (ext !in ALLOWED_IMAGE_EXTENSIONS) return false
+        val target = File(baseDir, name)
+        return try {
+            target.canonicalPath.startsWith(baseDir.canonicalPath)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     suspend fun exportImages(context: Context, uri: Uri) = withContext(Dispatchers.IO) {
         val mimeTypeMap = MimeTypeMap.getSingleton()
         val images = context.filesDir.listFiles { file ->
@@ -96,8 +112,10 @@ object DataManager {
                     var entry: ZipEntry? = zipInputStream.nextEntry
 
                     while (entry != null) {
-                        File(context.filesDir, entry.name).outputStream().use { outputStream ->
-                            zipInputStream.copyTo(outputStream)
+                        if (isSafeImageEntry(entry, context.filesDir)) {
+                            File(context.filesDir, entry.name).outputStream().use { outputStream ->
+                                zipInputStream.copyTo(outputStream)
+                            }
                         }
 
                         zipInputStream.closeEntry()
@@ -182,7 +200,7 @@ object DataManager {
                             dbPath.outputStream().use { outputStream ->
                                 zipInputStream.copyTo(outputStream)
                             }
-                        } else if (entry.name.startsWith("images/")) {
+                        } else if (entry.name.startsWith("images/") && isSafeImageEntry(entry, context.filesDir)) {
                             val fileName = entry.name.removePrefix("images/")
                             if (fileName.isNotEmpty()) {
                                 File(context.filesDir, fileName).outputStream().use { outputStream ->

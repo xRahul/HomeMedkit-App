@@ -53,7 +53,6 @@ import `in`.rahulja.medicinekit.network.models.auth.Token
 import `in`.rahulja.medicinekit.network.models.auth.UploadLink
 import `in`.rahulja.medicinekit.utils.AUTH_URL_YANDEX
 import `in`.rahulja.medicinekit.utils.CLIENT_ID_YANDEX
-import `in`.rahulja.medicinekit.utils.CLIENT_SECRET_YANDEX
 import `in`.rahulja.medicinekit.utils.TOKEN_URL_YANDEX
 import `in`.rahulja.medicinekit.utils.AppPreferences
 import org.koin.core.component.KoinComponent
@@ -191,15 +190,14 @@ object Network : KoinComponent {
 
         suspend fun getToken(code: String): Token? {
             val verifier = preferences.codeVerifier ?: return null
-            val encoded = Base64.encode("$CLIENT_ID_YANDEX:$CLIENT_SECRET_YANDEX".encodeToByteArray())
 
             return try {
                 defaultClient.submitForm(
                     url = TOKEN_URL_YANDEX,
-                    block = { header(HttpHeaders.Authorization, "Basic $encoded") },
                     formParameters = parameters {
                         append("grant_type", "authorization_code")
                         append("code", code)
+                        append("client_id", CLIENT_ID_YANDEX)
                         append("code_verifier", verifier)
                     }
                 ).body<Token>()
@@ -217,19 +215,15 @@ object Network : KoinComponent {
                 }
             }
 
-            val encoded = Base64.encode("$CLIENT_ID_YANDEX:$CLIENT_SECRET_YANDEX".encodeToByteArray())
-
             repeat(3) { attempt ->
                 try {
                     val response = defaultClient.submitForm(
                         url = TOKEN_URL_YANDEX,
-                        block = {
-                            builder()
-                            header(HttpHeaders.Authorization, "Basic $encoded")
-                        },
+                        block = builder,
                         formParameters = parameters {
                             append("grant_type", "refresh_token")
                             append("refresh_token", refreshToken)
+                            append("client_id", CLIENT_ID_YANDEX)
                         }
                     )
 

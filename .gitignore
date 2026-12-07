@@ -46,3 +46,6 @@ node_modules/
 # Flutter artifacts (harmless on native project)
 .dart_tool/
 .flutter-plugins-dependencies
+# >>> opencode-config auto
+.gradle/
+# <<< opencode-config auto

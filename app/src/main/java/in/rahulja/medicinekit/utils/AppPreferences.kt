@@ -2,8 +2,14 @@ package `in`.rahulja.medicinekit.utils
 
 import android.content.Context
 import androidx.core.content.edit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import `in`.rahulja.medicinekit.network.models.auth.Token
+import `in`.rahulja.medicinekit.utils.BLANK
+import `in`.rahulja.medicinekit.utils.SecureStore
 import `in`.rahulja.medicinekit.utils.enums.AiMode
 import `in`.rahulja.medicinekit.utils.enums.MedicineListView
 import `in`.rahulja.medicinekit.utils.enums.Page
@@ -14,8 +20,23 @@ import `in`.rahulja.medicinekit.utils.extensions.getEnumFlow
 import `in`.rahulja.medicinekit.utils.extensions.getFlow
 import `in`.rahulja.medicinekit.utils.extensions.putEnum
 
-class AppPreferences internal constructor(context: Context) {
+class AppPreferences internal constructor(
+    private val context: Context,
+    private val secureStore: SecureStore,
+    private val scope: CoroutineScope
+) {
     private val preferences = context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE)
+
+    companion object {
+        private const val MIGRATED_KEY = "secure_migrated_v1"
+        @Volatile
+        private var INSTANCE: AppPreferences? = null
+
+        fun getInstance(context: Context, scope: CoroutineScope = kotlinx.coroutines.GlobalScope): AppPreferences =
+            INSTANCE ?: synchronized(this) {
+                AppPreferences(context, SecureStore.getInstance(context), scope).also { INSTANCE = it }
+            }
+    }
 
     val kitsFilter: Set<String>?
         get() = preferences.getStringSet(KEY_KITS_FILTER, emptySet())
@@ -60,7 +81,7 @@ class AppPreferences internal constructor(context: Context) {
         get() = preferences.getEnumFlow(KEY_AI_MODE, AiMode.ML_KIT)
 
     val geminiApiKey: String
-        get() = preferences.getString(KEY_GEMINI_API_KEY, BLANK) ?: BLANK
+        get() = runBlocking { secureStore.getString(KEY_GEMINI_API_KEY, BLANK) }.also { migrateIfNeeded() }
 
     val checkExpiration: Boolean
         get() = preferences.getBoolean(KEY_CHECK_EXP_DATE, false)
@@ -105,19 +126,36 @@ class AppPreferences internal constructor(context: Context) {
         get() = preferences.getBoolean(KEY_AUTO_SYNC_ENABLED, false)
 
     val token: Token?
-        get() {
-            val accessToken = preferences.getString(KEY_ACCESS_TOKEN, BLANK)
-            val refreshToken = preferences.getString(KEY_REFRESH_TOKEN, BLANK)
+        get() = runBlocking {
+            secureStore.getString(KEY_ACCESS_TOKEN, BLANK).let { accessToken ->
+                secureStore.getString(KEY_REFRESH_TOKEN, BLANK).let { refreshToken ->
+                    if (accessToken.isNullOrBlank() || refreshToken.isNullOrBlank()) null
+                    else Token(accessToken, refreshToken)
+                }
+            }
+        }.also { migrateIfNeeded() }
 
-            if (accessToken.isNullOrBlank() || refreshToken.isNullOrBlank())
-                return null
+    private fun migrateIfNeeded() {
+        if (preferences.getBoolean(MIGRATED_KEY, false)) return
+        scope.launch(Dispatchers.IO) {
+            val plainAccess = preferences.getString(KEY_ACCESS_TOKEN, BLANK) ?: BLANK
+            val plainRefresh = preferences.getString(KEY_REFRESH_TOKEN, BLANK) ?: BLANK
+            val plainGemini = preferences.getString(KEY_GEMINI_API_KEY, BLANK) ?: BLANK
 
-            return Token(accessToken, refreshToken)
+            if (plainAccess.isNotBlank()) secureStore.putString(KEY_ACCESS_TOKEN, plainAccess)
+            if (plainRefresh.isNotBlank()) secureStore.putString(KEY_REFRESH_TOKEN, plainRefresh)
+            if (plainGemini.isNotBlank()) secureStore.putString(KEY_GEMINI_API_KEY, plainGemini)
+
+            preferences.edit {
+                remove(KEY_ACCESS_TOKEN)
+                remove(KEY_REFRESH_TOKEN)
+                remove(KEY_GEMINI_API_KEY)
+                putBoolean(MIGRATED_KEY, true)
+            }
         }
-
-    fun setHideEmptyMedicines(hide: Boolean) = preferences.edit {
-        putBoolean(KEY_HIDE_EMPTY_MEDICINES, hide)
     }
+
+    fun setHideEmptyMedicines(hide: Boolean) = preferences.edit { putBoolean(KEY_HIDE_EMPTY_MEDICINES, hide) }
 
     fun setStartPage(page: Page) = preferences.edit { putEnum(KEY_START_PAGE, page) }
 
@@ -125,72 +163,38 @@ class AppPreferences internal constructor(context: Context) {
 
     fun setHasLaunched() = preferences.edit { putBoolean(KEY_FIRST_LAUNCH_INTAKE, false) }
 
-    fun setMedicinesListView(view: MedicineListView) = preferences.edit {
-        putEnum(KEY_MEDICINES_LIST_VIEW, view)
-    }
+    fun setMedicinesListView(view: MedicineListView) = preferences.edit { putEnum(KEY_MEDICINES_LIST_VIEW, view) }
 
-    fun setUseAi(useAi: Boolean) = preferences.edit {
-        putBoolean(KEY_USE_AI, useAi)
-    }
+    fun setUseAi(useAi: Boolean) = preferences.edit { putBoolean(KEY_USE_AI, useAi) }
 
-    fun setAiMode(mode: AiMode) = preferences.edit {
-        putEnum(KEY_AI_MODE, mode)
-    }
+    fun setAiMode(mode: AiMode) = preferences.edit { putEnum(KEY_AI_MODE, mode) }
 
-    fun setGeminiApiKey(key: String) = preferences.edit {
-        putString(KEY_GEMINI_API_KEY, key)
-    }
+    fun setGeminiApiKey(key: String) = scope.launch { secureStore.putString(KEY_GEMINI_API_KEY, key) }
 
-    fun saveKitsFilter(kitsId: Set<String>) = preferences.edit {
-        putStringSet(KEY_KITS_FILTER, kitsId)
-    }
+    fun saveKitsFilter(kitsId: Set<String>) = preferences.edit { putStringSet(KEY_KITS_FILTER, kitsId) }
 
-    fun setCheckExpDate(check: Boolean) = preferences.edit {
-        putBoolean(KEY_CHECK_EXP_DATE, check)
-    }
+    fun setCheckExpDate(check: Boolean) = preferences.edit { putBoolean(KEY_CHECK_EXP_DATE, check) }
 
     fun setLanguage(locale: String) = preferences.edit { putString(KEY_LANGUAGE, locale) }
 
-    fun addImportedKey() = preferences.edit(commit = true) {
-        putBoolean(KEY_IMPORTED_DATA, true)
-    }
+    fun addImportedKey() = preferences.edit(commit = true) { putBoolean(KEY_IMPORTED_DATA, true) }
 
-    fun removeImportedKey() = preferences.edit {
-        remove(KEY_IMPORTED_DATA)
-    }
+    fun removeImportedKey() = preferences.edit { remove(KEY_IMPORTED_DATA) }
 
-    fun updateSyncMillis(millis: Long = System.currentTimeMillis()) = preferences.edit {
-        putLong(KEY_LAST_SYNC_MILLIS, millis)
-    }
+    fun updateSyncMillis(millis: Long = System.currentTimeMillis()) = preferences.edit { putLong(KEY_LAST_SYNC_MILLIS, millis) }
 
-    fun setAutoSync(enabled: Boolean = false) = preferences.edit {
-        putBoolean(KEY_AUTO_SYNC_ENABLED, enabled)
-    }
+    fun setAutoSync(enabled: Boolean = false) = preferences.edit { putBoolean(KEY_AUTO_SYNC_ENABLED, enabled) }
 
-    fun setTheme(theme: Theme) = preferences.edit {
-        putEnum(KEY_APP_THEME, theme)
-    }
+    fun setTheme(theme: Theme) = preferences.edit { putEnum(KEY_APP_THEME, theme) }
 
-    fun saveCodeVerifier(verifier: String) = preferences.edit {
-        putString(KEY_CODE_VERIFIER, verifier)
-    }
+    fun saveCodeVerifier(verifier: String) = preferences.edit { putString(KEY_CODE_VERIFIER, verifier) }
 
-    fun removeCodeVerifier() = preferences.edit {
-        remove(KEY_CODE_VERIFIER)
-    }
+    fun removeCodeVerifier() = preferences.edit { remove(KEY_CODE_VERIFIER) }
 
-    fun saveToken(token: Token) = preferences.edit(commit = true) {
-        putString(KEY_ACCESS_TOKEN, token.accessToken)
-        putString(KEY_REFRESH_TOKEN, token.refreshToken)
+    fun saveToken(token: Token) = scope.launch {
+        secureStore.putString(KEY_ACCESS_TOKEN, token.accessToken)
+        secureStore.putString(KEY_REFRESH_TOKEN, token.refreshToken)
     }
 
     fun setAuthYandex(flag: Boolean) = preferences.edit { putBoolean(KEY_AUTH_IS_YANDEX, flag) }
-
-    companion object {
-        @Volatile
-        private var INSTANCE: AppPreferences? = null
-
-        fun getInstance(context: Context) =
-            INSTANCE ?: synchronized(this) { AppPreferences(context) }.also { INSTANCE = it }
-    }
 }

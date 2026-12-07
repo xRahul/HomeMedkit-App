@@ -25,7 +25,7 @@ object MedicinesQueryBuilder {
 
         if (search.isNotBlank()) {
             basicQuery.append(" AND m.id IN (SELECT rowid FROM medicines_fts WHERE medicines_fts MATCH ?)")
-            args.add("${search.escapeFts()}*")
+            args.add(buildFtsQuery(search))
         }
 
         if (kits.isNotEmpty()) {
@@ -46,6 +46,13 @@ object MedicinesQueryBuilder {
         basicQuery.append(" ORDER BY $orderClause")
 
         return SimpleSQLiteQuery(basicQuery.toString(), args.toTypedArray())
+    }
+
+    private fun buildFtsQuery(search: String): String {
+        val trimmed = search.trim()
+        if (trimmed.isBlank()) return "*"
+        // Escape FTS special characters but keep as phrase for multi-word, add trailing * for prefix
+        return trimmed.escapeFts() + "*"
     }
 
     val selectAll = selectBy(BLANK, Sorting.IN_NAME, false, emptySet())

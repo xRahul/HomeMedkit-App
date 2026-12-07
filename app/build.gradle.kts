@@ -34,13 +34,9 @@ android {
     val yandexClientId: String = System.getenv("YANDEX_CLIENT_ID")
         ?: (project.findProperty("YANDEX_CLIENT_ID") as? String)
         ?: ""
-    val yandexClientSecret: String = System.getenv("YANDEX_CLIENT_SECRET")
-        ?: (project.findProperty("YANDEX_CLIENT_SECRET") as? String)
-        ?: ""
 
     defaultConfig {
         buildConfigField("String", "CLIENT_ID_YANDEX", "\"$yandexClientId\"")
-        buildConfigField("String", "CLIENT_SECRET_YANDEX", "\"$yandexClientSecret\"")
     }
 
     buildTypes {
@@ -113,6 +109,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.workmanager)
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
     // ==================== Koin ====================
     implementation(libs.koin.android)
