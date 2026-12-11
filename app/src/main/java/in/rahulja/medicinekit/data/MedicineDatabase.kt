@@ -87,6 +87,7 @@ abstract class MedicineDatabase : RoomDatabase() {
                 // Destructive fallback ONLY for pre-38 databases (no real migrations exist below 38).
                 // Databases on 38+ must follow the real migration path above, never wipe.
                 .fallbackToDestructiveMigrationFrom(*Array(37) { it + 1 }.toIntArray())
+                .fallbackToDestructiveMigrationOnDowngrade()
                 .setQueryCoroutineContext(Dispatchers.IO)
                 .build()
 

@@ -86,7 +86,11 @@ fun IntakeFullScreen(medicineId: Long, takenId: Long, amount: Double, onBack: ((
     var loadFinished by remember { mutableStateOf(false) }
 
     LaunchedEffect(medicineId, takenId) {
-        medicine = database.appDAO().getMedicineById(medicineId)
+        medicine = null
+        intake = null
+        image = BLANK
+        loadFinished = false
+        database.appDAO().getMedicineById(medicineId).let { medicine = it }
         intake = database.appDAO().getTakenById(takenId)
         image = database.appDAO().getMedicineImage(medicineId).orEmpty()
         loadFinished = true
@@ -130,7 +134,7 @@ fun IntakeFullScreen(medicineId: Long, takenId: Long, amount: Double, onBack: ((
         }
     }
 
-    var confirmed by remember { mutableStateOf(false) }
+    var confirmed by remember(medicineId, takenId) { mutableStateOf(false) }
 
     fun onConfirm() {
         if (confirmed) return

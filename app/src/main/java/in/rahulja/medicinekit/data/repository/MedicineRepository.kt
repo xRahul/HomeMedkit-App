@@ -14,9 +14,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MedicineRepository(
-    private val dao: AppDAO,
     private val database: MedicineDatabase,
 ) {
+    private val dao get() = database.appDAO()
     fun getKitsFlow() = dao.getKitsFlow()
 
     suspend fun saveMedicine(medicine: Medicine, kits: List<Long>, images: List<String>): Long =

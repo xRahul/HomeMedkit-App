@@ -30,6 +30,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
 
+internal fun shouldRetrySync(runAttempt: Int): Boolean = runAttempt < 3
+
 class SyncWorker(
     val context: Context,
     params: WorkerParameters,
@@ -81,7 +83,7 @@ class SyncWorker(
             preferences.updateSyncMillis()
             Result.success()
         } catch (_: IOException) {
-            Result.retry()
+            if (shouldRetrySync(runAttemptCount)) Result.retry() else Result.failure()
         } catch (_: Exception) {
             Result.failure()
         }

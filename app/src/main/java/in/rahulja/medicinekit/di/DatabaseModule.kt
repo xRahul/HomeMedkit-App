@@ -3,13 +3,15 @@ package `in`.rahulja.medicinekit.di
 import `in`.rahulja.medicinekit.data.MedicineDatabase
 import `in`.rahulja.medicinekit.data.repository.MedicineRepository
 import org.koin.android.ext.koin.androidContext
-import org.koin.core.module.dsl.singleOf
+import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
 
 val databaseModule = module {
-    single { MedicineDatabase.getInstance(androidContext()) }
+    // Factories, not singles: MedicineDatabase.getInstance returns the CURRENT
+    // instance (after close()+restore a new one replaces the closed one).
+    factory { MedicineDatabase.getInstance(androidContext()) }
 
-    single { get<MedicineDatabase>().appDAO() }
+    factory { get<MedicineDatabase>().appDAO() }
 
-    singleOf(::MedicineRepository)
+    factoryOf(::MedicineRepository)
 }

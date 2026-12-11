@@ -116,6 +116,8 @@ jobs:
 
       - name: 'Run Lint and Tests'
         run: ./gradlew lintRelease testDebugUnitTest
+        env:
+          YANDEX_CLIENT_ID: ${{ secrets.YANDEX_CLIENT_ID }}
 
   build:
     name: Build & Sign

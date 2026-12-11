@@ -56,6 +56,8 @@ class ActionImport<I>(
     fun launch() = launcher.launch(mimeType)
 }
 
+internal fun isSupportedRestoreVersion(version: Int): Boolean = version >= 38
+
 object DataManager {
     private val ALLOWED_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif")
 
@@ -209,8 +211,19 @@ object DataManager {
         null
     }
 
+    private fun readUserVersion(path: String): Int = try {
+        SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY).use { database ->
+            database.rawQuery("PRAGMA user_version", null).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getInt(0) else 0
+            }
+        }
+    } catch (_: Exception) {
+        0
+    }
+
     private suspend fun swapDatabaseFile(context: Context, incoming: File): Boolean {
         if (readIdentityHash(incoming.path) == null) return false
+        if (!isSupportedRestoreVersion(readUserVersion(incoming.path))) return false
 
         val database = MedicineDatabase.getInstance(context)
         val target = context.getDatabasePath(database.openHelper.databaseName)

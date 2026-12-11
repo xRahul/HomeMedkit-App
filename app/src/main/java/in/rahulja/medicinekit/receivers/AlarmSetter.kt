@@ -21,7 +21,7 @@ import java.time.ZonedDateTime
 
 class AlarmSetter private constructor(private val context: Context) {
     private val manager = context.getSystemService(AlarmManager::class.java)
-    private val database = MedicineDatabase.getInstance(context)
+    private val database get() = MedicineDatabase.getInstance(context)
 
     private val alarmIntent = Intent(context, AlarmReceiver::class.java)
     private val preAlarmIntent = Intent(context, PreAlarmReceiver::class.java)
