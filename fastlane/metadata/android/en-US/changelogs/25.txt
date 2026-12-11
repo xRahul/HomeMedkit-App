@@ -1,0 +1,10 @@
+Reliability and data-safety fixes:
+
+- Dose alarms now reliably reschedule after reboot on all Android versions, including Android 8–12 notifications.
+- Fixed database upgrade crash (38→39) and protected newer databases from destructive fallback.
+- Backup restore is now staged and validated: a corrupt backup can no longer overwrite your current database; failed restores roll back.
+- Stock counts decrement exactly once per confirmed dose, even on double-tap or group confirm.
+- Yandex sync: transient failures retry instead of silently succeeding; merges are atomic.
+- AI parsing: structured JSON output, and the model no longer invents indications or storage conditions that are not on the packaging.
+- Search, schedule list, expiry warnings, dropdowns, and form fields fixed; better TalkBack labels.
+- Docs: new PRD.md and TD.md; README privacy and permissions disclosure.
