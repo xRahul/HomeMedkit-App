@@ -7,7 +7,10 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.tasks.await
 import com.google.ai.client.generativeai.GenerativeModel
+import com.google.ai.client.generativeai.type.GenerationConfig
+import com.google.ai.client.generativeai.type.Schema
 import com.google.ai.client.generativeai.type.content
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import android.graphics.Bitmap
@@ -33,12 +36,31 @@ data class AiMedicineResult(
 
 object AiMedicineParser {
 
+    private val aiJson = Json { ignoreUnknownKeys = true }
+
+    internal fun parseAiJson(responseText: String?): AiMedicineResult? {
+        val cleaned = responseText
+            ?.replace("```json", "", ignoreCase = true)
+            ?.replace("```", "")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: return null
+        val start = cleaned.indexOf('{')
+        val end = cleaned.lastIndexOf('}')
+        if (start < 0 || end <= start) return null
+        return try {
+            aiJson.decodeFromString<AiMedicineResult>(cleaned.substring(start, end + 1))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     suspend fun parseWithMLKit(context: Context, imageUri: Uri): String {
         return try {
             val image = InputImage.fromFilePath(context, imageUri)
-            val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-            val result = recognizer.process(image).await()
-            result.text
+            TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).use { recognizer ->
+                recognizer.process(image).await().text
+            }
         } catch (e: Exception) {
             e.printStackTrace()
             BLANK
@@ -50,7 +72,23 @@ object AiMedicineParser {
         return try {
             val generativeModel = GenerativeModel(
                 modelName = "gemini-1.5-flash",
-                apiKey = apiKey
+                apiKey = apiKey,
+                generationConfig = GenerationConfig.Builder().apply {
+                    responseMimeType = "application/json"
+                    responseSchema = Schema.obj(
+                        "medicine",
+                        "Extracted medicine information",
+                        Schema.str("name", ""),
+                        Schema.str("salts", ""),
+                        Schema.str("dose", ""),
+                        Schema.str("form", ""),
+                        Schema.str("composition", ""),
+                        Schema.str("indications", ""),
+                        Schema.str("recommendations", ""),
+                        Schema.str("storage", ""),
+                        Schema.str("comment", "")
+                    )
+                }.build()
             )
 
             val prompt = """
@@ -60,9 +98,9 @@ object AiMedicineParser {
                 
                 CRITICAL INSTRUCTION:
                 1. First, identify the medicine from the image/text.
-                2. Second, SEARCH YOUR KNOWLEDGE BASE for the full details of this medicine (especially if it is a common medicine from India).
-                3. Third, even if some information is not clearly visible on the packaging (like full indications or storage conditions), provide the standard information from your knowledge base for this specific medicine.
-                4. Fill all fields as accurately as possible. Use empty string "" only if the medicine itself is unknown.
+                2. Use ONLY information visible in the image or OCR text provided.
+                3. Never guess or invent fields (especially indications, storage, composition). If a field is not visible, use empty string "".
+                4. Use empty string "" for every field if the medicine itself is unknown.
                 
                 Respond ONLY with the raw JSON object, no markdown formatting blocks, no extra text.
             """.trimIndent()
@@ -83,11 +121,10 @@ object AiMedicineParser {
                 )
             }
 
-            val jsonString = response.text?.replace("```json", "")?.replace("```", "")?.trim() ?: return null
-            val json = Json { ignoreUnknownKeys = true }
-            json.decodeFromString<AiMedicineResult>(jsonString)
-        } catch (e: Throwable) {
-            e.printStackTrace()
+            parseAiJson(response.text)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
             null
         }
     }
