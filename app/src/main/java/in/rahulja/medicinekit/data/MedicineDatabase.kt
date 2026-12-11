@@ -35,7 +35,7 @@ import kotlinx.coroutines.Dispatchers
         Image::class,
         MedicineFTS::class,
     ],
-    version = 39,
+    version = 40,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -54,14 +54,26 @@ abstract class MedicineDatabase : RoomDatabase() {
 
         private val MIGRATION_38_39 = object : Migration(38, 39) {
             override fun migrate(database: SupportSQLiteDatabase) {
-                // Index for IntakeDay FK on intakeId
-                database.execSQL("CREATE INDEX IF NOT EXISTS idx_intake_days_intakeId ON intake_days(intakeId)")
-                // Index for IntakeTaken FK on medicineId
-                database.execSQL("CREATE INDEX IF NOT EXISTS idx_intakes_taken_medicineId ON intakes_taken(medicineId)")
-                // Index for IntakeTaken FK on intakeId
-                database.execSQL("CREATE INDEX IF NOT EXISTS idx_intakes_taken_intakeId ON intakes_taken(intakeId)")
-                // Index for IntakeTaken FK on alarmId
-                database.execSQL("CREATE INDEX IF NOT EXISTS idx_intakes_taken_alarmId ON intakes_taken(alarmId)")
+                // Index names must match Room-generated schema (39.json): index_* prefix.
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_intake_days_intakeId ON intake_days(intakeId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_intakes_taken_medicineId ON intakes_taken(medicineId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_intakes_taken_intakeId ON intakes_taken(intakeId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_intakes_taken_alarmId ON intakes_taken(alarmId)")
+            }
+        }
+
+        // Defensive: v39 shipped with idx_* names in the broken 38->39 migration.
+        // Drop any idx_* leftovers and ensure index_* exist.
+        private val MIGRATION_39_40 = object : Migration(39, 40) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("DROP INDEX IF EXISTS idx_intake_days_intakeId")
+                database.execSQL("DROP INDEX IF EXISTS idx_intakes_taken_medicineId")
+                database.execSQL("DROP INDEX IF EXISTS idx_intakes_taken_intakeId")
+                database.execSQL("DROP INDEX IF EXISTS idx_intakes_taken_alarmId")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_intake_days_intakeId ON intake_days(intakeId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_intakes_taken_medicineId ON intakes_taken(medicineId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_intakes_taken_intakeId ON intakes_taken(intakeId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_intakes_taken_alarmId ON intakes_taken(alarmId)")
             }
         }
 
@@ -71,8 +83,10 @@ abstract class MedicineDatabase : RoomDatabase() {
                 klass = MedicineDatabase::class.java,
                 name = DATABASE_NAME,
             )
-                .addMigrations(MIGRATION_38_39)
-                .fallbackToDestructiveMigration() // only for pre-38 databases
+                .addMigrations(MIGRATION_38_39, MIGRATION_39_40)
+                // Destructive fallback ONLY for pre-38 databases (no real migrations exist below 38).
+                // Databases on 38+ must follow the real migration path above, never wipe.
+                .fallbackToDestructiveMigrationFrom(*Array(37) { it + 1 }.toIntArray())
                 .setQueryCoroutineContext(Dispatchers.IO)
                 .build()
 
