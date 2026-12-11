@@ -135,7 +135,8 @@ fun PermissionsScreen(onBack: () -> Unit, onFirstExit: () -> Unit = onBack) {
             TextButton(onBack) { Text(stringResource(R.string.text_exit)) }
             Button(
                 onClick = onFirstExit,
-                enabled = scheduleExactAlarms.isGranted && postNotifications.isGranted,
+                enabled = scheduleExactAlarms.isGranted &&
+                    (VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || postNotifications.isGranted),
                 content = { Text(stringResource(R.string.text_save)) }
             )
         }

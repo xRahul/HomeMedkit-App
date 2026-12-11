@@ -85,6 +85,8 @@ class Permission(private val context: Context, private val permission: String) :
             SCHEDULE_EXACT_ALARM -> context.canScheduleExactAlarms()
             USE_FULL_SCREEN_INTENT -> context.canUseFullScreenIntent()
             REQUEST_IGNORE_BATTERY_OPTIMIZATIONS -> context.isIgnoringBatteryOptimizations()
+            POST_NOTIFICATIONS -> Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
             else -> ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
         }
 

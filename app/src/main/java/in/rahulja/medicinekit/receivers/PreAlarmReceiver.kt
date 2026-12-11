@@ -25,13 +25,19 @@ class PreAlarmReceiver : BroadcastReceiver(), KoinComponent {
         val alarmId = intent.getLongExtra(ALARM_ID, 0L)
 
         val alarm = database.appDAO().getAlarmById(alarmId) ?: return@goAsync
-        val intake = database.appDAO().getIntakeById(alarm.intakeId) ?: return@goAsync
-        val medicine = database.appDAO().getMedicineById(intake.medicineId) ?: return@goAsync
+        val intake = database.appDAO().getIntakeById(alarm.intakeId)
+        val medicine = intake?.let { database.appDAO().getMedicineById(it.medicineId) }
+
+        if (intake == null || medicine == null) {
+            database.appDAO().deleteAlarm(alarm)
+            alarmSetter.setPreAlarm(alarm.intakeId)
+            return@goAsync
+        }
+
         val image = database.appDAO().getMedicineImage(medicine.id).orEmpty()
 
-        database.appDAO().deleteAlarm(alarm)
-
-        val takenId = database.appDAO().insertTaken(
+        val takenId = database.appDAO().consumeAlarmAndInsertTaken(
+            alarm,
             taken = IntakeTaken(
                 medicineId = medicine.id,
                 intakeId = alarm.intakeId,

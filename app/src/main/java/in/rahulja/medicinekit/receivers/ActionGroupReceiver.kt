@@ -33,9 +33,8 @@ class ActionGroupReceiver : BroadcastReceiver(), KoinComponent {
 
                 manager.cancel(takenId.toInt())
                 database.appDAO().setNotified(takenId)
-                if (intent.action == TYPE) {
-                    database.appDAO().setTaken(takenId, true, System.currentTimeMillis())
-                    database.appDAO().intakeMedicine(medicineId, amount)
+                if (intent.action == TYPE && item.notification.extras.getBoolean(IS_ENOUGH_IN_STOCK)) {
+                    database.appDAO().confirmTakenOnce(takenId, medicineId, amount)
                 }
             }
 

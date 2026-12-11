@@ -19,9 +19,10 @@ class ExpirationReceiver : BroadcastReceiver(), KoinComponent {
     private val alarmSetter: AlarmSetter by inject()
 
     override fun onReceive(context: Context, intent: Intent) = goAsync {
-        val inMonth = System.currentTimeMillis() + 30 * 86400000L // millis in day
+        val now = System.currentTimeMillis()
+        val inMonth = now + 30 * 86400000L // millis in day
 
-        database.appDAO().getExpiredSoon(inMonth).forEach {
+        database.appDAO().getExpiredSoon(inMonth, now).forEach {
             NotificationManagerCompat.from(context).safeNotify(
                 context = context,
                 code = it.id.toInt(),

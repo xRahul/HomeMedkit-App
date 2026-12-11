@@ -25,8 +25,7 @@ class ActionReceiver : BroadcastReceiver(), KoinComponent {
         NotificationManagerCompat.from(context).cancel(takenId.toInt())
         database.appDAO().setNotified(takenId)
         if (intent.action == TYPE) {
-            database.appDAO().setTaken(takenId, true, System.currentTimeMillis())
-            database.appDAO().intakeMedicine(medicineId, amount)
+            database.appDAO().confirmTakenOnce(takenId, medicineId, amount)
         }
     }
 }

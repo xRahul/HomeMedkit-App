@@ -7,6 +7,7 @@ import android.app.PendingIntent.FLAG_CANCEL_CURRENT
 import android.app.PendingIntent.FLAG_IMMUTABLE
 import android.app.PendingIntent.FLAG_UPDATE_CURRENT
 import android.app.PendingIntent.getBroadcast
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import `in`.rahulja.medicinekit.data.MedicineDatabase
@@ -25,19 +26,10 @@ class AlarmSetter private constructor(private val context: Context) {
     private val alarmIntent = Intent(context, AlarmReceiver::class.java)
     private val preAlarmIntent = Intent(context, PreAlarmReceiver::class.java)
 
-    fun setAlarm(takenId: Long, trigger: Long) {
-        val pending = getBroadcast(
-            context,
-            takenId.toInt(),
-            alarmIntent.putExtra(ALARM_ID, takenId),
-            FLAG_UPDATE_CURRENT or FLAG_IMMUTABLE
-        )
-
+    private fun schedule(trigger: Long, pending: PendingIntent) {
         with(manager) {
             if (context.canScheduleExactAlarms()) {
-                val preferences = AppPreferences.getInstance(context)
-
-                if (preferences.useAlarmClock) {
+                if (AppPreferences.getInstance(context).useAlarmClock) {
                     setAlarmClock(AlarmManager.AlarmClockInfo(trigger, pending), pending)
                 } else {
                     setExactAndAllowWhileIdle(RTC_WAKEUP, trigger, pending)
@@ -48,8 +40,19 @@ class AlarmSetter private constructor(private val context: Context) {
         }
     }
 
+    fun setAlarm(takenId: Long, trigger: Long) {
+        val pending = getBroadcast(
+            context,
+            takenId.toInt(),
+            alarmIntent.putExtra(ALARM_ID, takenId),
+            FLAG_UPDATE_CURRENT or FLAG_IMMUTABLE
+        )
+
+        schedule(trigger, pending)
+    }
+
     suspend fun setPreAlarm(intakeId: Long) {
-        val alarm = database.appDAO().getNextAlarmByIntakeId(intakeId) ?: return
+        val alarm = database.appDAO().getNextFutureAlarmByIntakeId(intakeId, System.currentTimeMillis()) ?: return
         val preTrigger = alarm.trigger - 1800000L
 
         val pending = getBroadcast(
@@ -59,19 +62,7 @@ class AlarmSetter private constructor(private val context: Context) {
             FLAG_UPDATE_CURRENT or FLAG_IMMUTABLE
         )
 
-        with(manager) {
-            if (context.canScheduleExactAlarms()) {
-                val preferences = AppPreferences.getInstance(context)
-
-                if (preferences.useAlarmClock) {
-                    setAlarmClock(AlarmManager.AlarmClockInfo(preTrigger, pending), pending)
-                } else {
-                    setExactAndAllowWhileIdle(RTC_WAKEUP, preTrigger, pending)
-                }
-            } else {
-                setAndAllowWhileIdle(RTC_WAKEUP, preTrigger, pending)
-            }
-        }
+        schedule(preTrigger, pending)
     }
 
     suspend fun removeAlarm(intakeId: Long) {
@@ -95,28 +86,53 @@ class AlarmSetter private constructor(private val context: Context) {
             cancel(pendingA)
             cancel(pendingB)
         }
+
+        database.appDAO().getPendingTakenByIntakeId(intakeId, System.currentTimeMillis()).forEach { taken ->
+            val pendingTaken = getBroadcast(
+                context,
+                taken.takenId.toInt(),
+                alarmIntent.putExtra(ALARM_ID, taken.takenId),
+                FLAG_UPDATE_CURRENT or FLAG_IMMUTABLE
+            )
+            manager.cancel(pendingTaken)
+        }
     }
 
-    suspend fun resetAll() = database.appDAO().getExpiredAlarms(System.currentTimeMillis())
-        .mapNotNull(Alarm::intakeId)
-        .forEach { setPreAlarm(it) }
+    suspend fun resetAll() {
+        val dao = database.appDAO()
+        val now = System.currentTimeMillis()
+        dao.getAllIntakes().map { it.intakeId }.distinct().forEach { setPreAlarm(it) }
+        dao.getPendingTaken(now).forEach { setAlarm(it.takenId, it.trigger) }
+    }
 
-    suspend fun cancelAll() = database.appDAO().getAllAlarms().forEach {
-        with(manager) {
-            cancel(
-                getBroadcast(
-                    context,
-                    it.alarmId.toInt(),
-                    preAlarmIntent.putExtra(ALARM_ID, it.alarmId),
-                    FLAG_CANCEL_CURRENT or FLAG_IMMUTABLE
+    suspend fun cancelAll() {
+        database.appDAO().getAllAlarms().forEach {
+            with(manager) {
+                cancel(
+                    getBroadcast(
+                        context,
+                        it.alarmId.toInt(),
+                        preAlarmIntent.putExtra(ALARM_ID, it.alarmId),
+                        FLAG_CANCEL_CURRENT or FLAG_IMMUTABLE
+                    )
                 )
-            )
 
-            cancel(
+                cancel(
+                    getBroadcast(
+                        context,
+                        it.alarmId.toInt(),
+                        alarmIntent.putExtra(ALARM_ID, it.alarmId),
+                        FLAG_CANCEL_CURRENT or FLAG_IMMUTABLE
+                    )
+                )
+            }
+        }
+        database.appDAO().getPendingTaken(0L).forEach { taken ->
+            manager.cancel(
                 getBroadcast(
                     context,
-                    it.alarmId.toInt(),
-                    alarmIntent.putExtra(ALARM_ID, it.alarmId),
+                    taken.takenId.toInt(),
+                    alarmIntent.putExtra(ALARM_ID, taken.takenId),
                     FLAG_CANCEL_CURRENT or FLAG_IMMUTABLE
                 )
             )
@@ -138,17 +154,7 @@ class AlarmSetter private constructor(private val context: Context) {
                 val nextNoon = if (now.isBefore(noonToday)) noonToday else noonToday.plusDays(1)
                 val nextTime = nextNoon.toInstant().toEpochMilli()
 
-                if (context.canScheduleExactAlarms()) {
-                    val preferences = AppPreferences.getInstance(context)
-
-                    if (preferences.useAlarmClock) {
-                        setAlarmClock(AlarmManager.AlarmClockInfo(nextTime, broadcast), broadcast)
-                    } else {
-                        setExactAndAllowWhileIdle(RTC_WAKEUP, nextTime, broadcast)
-                    }
-                } else {
-                    setAndAllowWhileIdle(RTC_WAKEUP, nextTime, broadcast)
-                }
+                schedule(nextTime, broadcast)
             } else {
                 cancel(broadcast)
             }

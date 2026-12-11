@@ -36,8 +36,8 @@ interface AppDAO {
     @Query("SELECT * FROM medicines")
     suspend fun getAllMedicines(): List<Medicine>
 
-    @Query("SELECT * FROM medicines WHERE expDate < :expDate AND prodAmount > 0")
-    suspend fun getExpiredSoon(expDate: Long): List<Medicine>
+    @Query("SELECT * FROM medicines WHERE expDate >= :now AND expDate < :expDate AND prodAmount > 0")
+    suspend fun getExpiredSoon(expDate: Long, now: Long): List<Medicine>
 
     @Transaction
     @RawQuery(observedEntities = [Medicine::class, MedicineFTS::class, Image::class, Kit::class])
@@ -59,27 +59,37 @@ interface AppDAO {
     @Query("SELECT COUNT(*) FROM images WHERE image = :fileName")
     suspend fun getImageCount(fileName: String): Int
 
-    @Query("UPDATE medicines SET prodAmount = MAX(prodAmount - :amount, 0) WHERE id = :id")
+    @Query("UPDATE medicines SET prodAmount = MAX(prodAmount - :amount, 0) WHERE id = :id AND :amount > 0 AND :amount < 1e308")
     suspend fun intakeMedicine(id: Long, amount: Double)
 
     @Query("UPDATE medicines SET prodAmount = prodAmount + :amount WHERE id = :id")
     suspend fun untakeMedicine(id: Long, amount: Double)
 
+    @Query("UPDATE intakes_taken SET taken = 1, inFact = :inFact WHERE takenId = :id AND taken = 0")
+    suspend fun setTakenOnce(id: Long, inFact: Long): Int
+
     @Transaction
-    suspend fun takeMedicineAndUpdateStock(taken: IntakeTaken): Long {
-        insertTaken(taken)
-        intakeMedicine(taken.medicineId, taken.amount)
-        return taken.takenId
+    suspend fun confirmTakenOnce(takenId: Long, medicineId: Long, amount: Double): Boolean {
+        return if (setTakenOnce(takenId, System.currentTimeMillis()) == 1) {
+            intakeMedicine(medicineId, amount)
+            true
+        } else {
+            false
+        }
     }
 
     @Transaction
-    suspend fun untakeMedicineAndRestoreStock(takenId: Long) {
-        val taken = getTakenByIdSync(takenId)
-        if (taken != null && taken.taken) {
-            untakeMedicine(taken.medicineId, taken.amount)
-            setTaken(takenId, false, 0)
-        }
+    suspend fun insertTakenAndDecrementStock(taken: IntakeTaken): Long {
+        val id = insertTaken(taken)
+        intakeMedicine(taken.medicineId, taken.amount)
+        return id
     }
+
+    @Query("SELECT * FROM intakes_taken WHERE taken = 0 AND `trigger` >= :now")
+    suspend fun getPendingTaken(now: Long): List<IntakeTaken>
+
+    @Query("SELECT * FROM intakes_taken WHERE taken = 0 AND intakeId = :intakeId AND `trigger` >= :now")
+    suspend fun getPendingTakenByIntakeId(intakeId: Long, now: Long): List<IntakeTaken>
 
     @Query("SELECT * FROM intakes_taken WHERE takenId = :id")
     suspend fun getTakenByIdSync(id: Long): IntakeTaken?
@@ -222,6 +232,9 @@ interface AppDAO {
     @Query("SELECT * FROM alarms WHERE intakeId = :intakeId ORDER BY `trigger` LIMIT 1")
     suspend fun getNextAlarmByIntakeId(intakeId: Long): Alarm?
 
+    @Query("SELECT * FROM alarms WHERE intakeId = :intakeId AND `trigger` >= :now ORDER BY `trigger` LIMIT 1")
+    suspend fun getNextFutureAlarmByIntakeId(intakeId: Long, now: Long): Alarm?
+
     @Query("DELETE FROM alarms WHERE intakeId = :intakeId")
     suspend fun deleteAlarmsByIntakeId(intakeId: Long)
 
@@ -249,6 +262,12 @@ interface AppDAO {
 
     @Delete
     suspend fun deleteAlarm(alarm: Alarm)
+
+    @Transaction
+    suspend fun consumeAlarmAndInsertTaken(alarm: Alarm, taken: IntakeTaken): Long {
+        deleteAlarm(alarm)
+        return insertTaken(taken)
+    }
 
     // ============================== IntakeDayDAO ==============================
     @Query("DELETE FROM intake_days WHERE intakeId = :intakeId")

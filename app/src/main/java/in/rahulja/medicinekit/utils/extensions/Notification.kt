@@ -5,6 +5,7 @@ import android.app.Notification
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.CoroutineScope
@@ -14,8 +15,12 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.coroutines.CoroutineContext
 
+internal fun shouldPostNotification(sdkInt: Int, granted: Boolean): Boolean =
+    sdkInt < Build.VERSION_CODES.TIRAMISU || granted
+
 fun NotificationManagerCompat.safeNotify(context: Context, code: Int, notification: Notification) {
-    if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+    val granted = ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    if (shouldPostNotification(Build.VERSION.SDK_INT, granted)) {
         notify(code, notification)
     }
 }
