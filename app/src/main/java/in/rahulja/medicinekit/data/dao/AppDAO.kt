@@ -20,6 +20,7 @@ import `in`.rahulja.medicinekit.data.dto.Kit
 import `in`.rahulja.medicinekit.data.dto.Medicine
 import `in`.rahulja.medicinekit.data.dto.MedicineFTS
 import `in`.rahulja.medicinekit.data.dto.MedicineKit
+import `in`.rahulja.medicinekit.network.models.auth.FullBackupData
 import `in`.rahulja.medicinekit.data.model.IntakeFull
 import `in`.rahulja.medicinekit.data.model.IntakeList
 import `in`.rahulja.medicinekit.data.model.IntakeTakenFull
@@ -112,6 +113,17 @@ interface AppDAO {
         upsertMedicines(medicines)
         val ids = medicines.map { it.id }
         if (ids.isNotEmpty()) deleteMissingMedicines(ids)
+    }
+
+    @Transaction
+    suspend fun syncAllBackup(data: FullBackupData) {
+        syncMedicines(data.medicines)
+        syncKits(data.kits, data.medicineKits)
+        syncIntakes(data.intakes, data.intakeTimes)
+        syncAlarms(data.alarms)
+        syncIntakeDays(data.intakeDays)
+        syncTaken(data.taken)
+        syncImages(data.images)
     }
 
     @Query("DELETE FROM images WHERE medicineId = :medicineId")

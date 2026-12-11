@@ -45,6 +45,7 @@ class SyncWorker(
         }
 
         return@withContext try {
+            if (!isYandex) throw IllegalStateException("Sync provider is not configured")
             when (mode) {
                 SyncMode.FORCE_DOWNLOAD -> download()
                 SyncMode.FORCE_UPLOAD -> upload(serializeData())
@@ -79,6 +80,8 @@ class SyncWorker(
 
             preferences.updateSyncMillis()
             Result.success()
+        } catch (_: IOException) {
+            Result.retry()
         } catch (_: Exception) {
             Result.failure()
         }
@@ -86,7 +89,7 @@ class SyncWorker(
 
     private suspend fun upload(file: File) {
         if (isYandex) {
-            if (!Network.Yandex.checkConnection()) throw Exception()
+            if (!Network.Yandex.checkConnection()) throw IOException("Yandex connection check failed")
         } else {
             // Google Drive sync disabled
             throw Exception()
@@ -117,8 +120,6 @@ class SyncWorker(
             if (!images.isNullOrEmpty()) {
                 uploadImages(images)
             }
-        } catch (e: IOException) {
-            throw Exception(e)
         } finally {
             withContext(NonCancellable) {
                 file.delete()
@@ -128,7 +129,7 @@ class SyncWorker(
 
     private suspend fun uploadImages(images: Array<File>) {
         if (isYandex) {
-            val remoteData = Network.Yandex.getImagesMetadata() ?: return
+            val remoteData = Network.Yandex.getImagesMetadata()
             val remoteMap = remoteData.associateBy(FileMetadata::name)
             val uploadList = images.filter { image ->
                 val remoteImage = remoteMap[image.name] ?: return@filter true
@@ -149,7 +150,7 @@ class SyncWorker(
 
     private suspend fun downloadImages(images: Array<File>?) {
         if (isYandex) {
-            val remoteData = Network.Yandex.getImagesMetadata() ?: return
+            val remoteData = Network.Yandex.getImagesMetadata()
             val localData = images?.associateBy { it.name.orEmpty() }
             val downloadList = remoteData.filter { image ->
                 val localFile = localData?.get(image.name) ?: return@filter true
@@ -161,7 +162,8 @@ class SyncWorker(
                     async(Dispatchers.IO.limitedParallelism(3)) {
                         val name = image.name ?: return@async
                         val file = File(context.filesDir, name)
-                        Network.Yandex.downloadFile("/homemeds/images/$name", file)
+                        val downloaded = Network.Yandex.downloadFile("/homemeds/images/$name", file)
+                        if (!downloaded) throw IOException("image download failed: $name")
                         file.setLastModified(image.mapper().modified)
                     }
                 }.awaitAll()
@@ -180,26 +182,19 @@ class SyncWorker(
             false
         }
 
-        if (downloadSuccess) {
-            val database = MedicineDatabase.getInstance(context)
-            val dao = database.appDAO()
-            try {
-                tempFile.inputStream().use { inputStream ->
-                    val backup = Json.decodeFromStream<BackupData<FullBackupData>>(inputStream)
-                    if (backup.version <= database.openHelper.readableDatabase.version) {
-                        val data = backup.data
-                        dao.syncMedicines(data.medicines)
-                        dao.syncKits(data.kits, data.medicineKits)
-                        dao.syncIntakes(data.intakes, data.intakeTimes)
-                        dao.syncAlarms(data.alarms)
-                        dao.syncIntakeDays(data.intakeDays)
-                        dao.syncTaken(data.taken)
-                        dao.syncImages(data.images)
-                    }
+        if (!downloadSuccess) throw IOException("backup download failed")
+        val database = MedicineDatabase.getInstance(context)
+        val dao = database.appDAO()
+        try {
+            tempFile.inputStream().use { inputStream ->
+                val backup = Json.decodeFromStream<BackupData<FullBackupData>>(inputStream)
+                if (backup.version > database.openHelper.readableDatabase.version) {
+                    throw IllegalStateException("backup schema ${backup.version} newer than app")
                 }
-            } finally {
-                withContext(NonCancellable) { tempFile.delete() }
+                dao.syncAllBackup(backup.data)
             }
+        } finally {
+            withContext(NonCancellable) { tempFile.delete() }
         }
 
         val mimeTypeMap = MimeTypeMap.getSingleton()

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -32,7 +33,7 @@ class AppPreferences internal constructor(
         @Volatile
         private var INSTANCE: AppPreferences? = null
 
-        fun getInstance(context: Context, scope: CoroutineScope = kotlinx.coroutines.GlobalScope): AppPreferences =
+        fun getInstance(context: Context, scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)): AppPreferences =
             INSTANCE ?: synchronized(this) {
                 AppPreferences(context, SecureStore.getInstance(context), scope).also { INSTANCE = it }
             }
@@ -169,7 +170,7 @@ class AppPreferences internal constructor(
 
     fun setAiMode(mode: AiMode) = preferences.edit { putEnum(KEY_AI_MODE, mode) }
 
-    fun setGeminiApiKey(key: String) = scope.launch { secureStore.putString(KEY_GEMINI_API_KEY, key) }
+    suspend fun setGeminiApiKey(key: String) { secureStore.putString(KEY_GEMINI_API_KEY, key) }
 
     fun saveKitsFilter(kitsId: Set<String>) = preferences.edit { putStringSet(KEY_KITS_FILTER, kitsId) }
 
@@ -191,7 +192,7 @@ class AppPreferences internal constructor(
 
     fun removeCodeVerifier() = preferences.edit { remove(KEY_CODE_VERIFIER) }
 
-    fun saveToken(token: Token) = scope.launch {
+    suspend fun saveToken(token: Token) {
         secureStore.putString(KEY_ACCESS_TOKEN, token.accessToken)
         secureStore.putString(KEY_REFRESH_TOKEN, token.refreshToken)
     }

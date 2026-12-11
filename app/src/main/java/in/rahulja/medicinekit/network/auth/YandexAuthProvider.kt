@@ -49,6 +49,10 @@ class YandexAuthProvider(
     private val mutex = Mutex()
     private var cachedToken: BearerTokens? = null
 
+    fun clearCachedToken() {
+        cachedToken = null
+    }
+
     @Deprecated("Please use sendWithoutRequest function instead", level = DeprecationLevel.ERROR)
     override val sendWithoutRequest: Boolean
         get() = error("Deprecated")

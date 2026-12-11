@@ -173,10 +173,9 @@ object Network : KoinComponent {
         private val mutex by lazy(::Mutex)
         val authUri: Uri
             get() {
-                val verifier = PKCEUtils.generateCodeVerifier()
+                val verifier = preferences.codeVerifier?.takeIf { it.isNotBlank() }
+                    ?: PKCEUtils.generateCodeVerifier().also { preferences.saveCodeVerifier(it) }
                 val challenge = PKCEUtils.generateCodeChallenger(verifier)
-
-                preferences.saveCodeVerifier(verifier)
 
                 return AUTH_URL_YANDEX.toUri()
                     .buildUpon()
@@ -247,7 +246,9 @@ object Network : KoinComponent {
             return@withLock null
         }
 
-        fun clearToken() = yandexClient.authProvider<BearerAuthProvider>()?.clearToken()
+        fun clearToken() {
+            yandexClient.authProvider<`in`.rahulja.medicinekit.network.auth.YandexAuthProvider>()?.clearCachedToken()
+        }
 
         suspend fun checkConnection() = try {
             val request = yandexClient.request { method = HttpMethod.Get }
@@ -275,24 +276,26 @@ object Network : KoinComponent {
             false
         }
 
-        suspend fun getFileMetadata(path: String) = try {
-            val fileMetadata = yandexClient.get("resources") {
+        suspend fun getFileMetadata(path: String): FileMetadata.FileMetadataSimple? {
+            val response = yandexClient.get("resources") {
                 parameter("path", path)
-            }.body<FileMetadata>()
-
-            fileMetadata.mapper()
-        } catch (_: Exception) {
-            null
+            }
+            return when {
+                response.status == HttpStatusCode.NotFound -> null
+                response.status.isSuccess() -> response.body<FileMetadata>().mapper()
+                else -> throw IOException("metadata failed: ${response.status}")
+            }
         }
 
-        suspend fun getImagesMetadata(path: String = "homemeds/images") = try {
-            val folder = yandexClient.get("resources") {
+        suspend fun getImagesMetadata(path: String = "homemeds/images"): List<FileMetadata> {
+            val response = yandexClient.get("resources") {
                 parameter("path", path)
-            }.body<FileMetadata>()
-
-            folder.embedded?.items
-        } catch (_: Exception) {
-            null
+            }
+            return when {
+                response.status == HttpStatusCode.NotFound -> emptyList()
+                response.status.isSuccess() -> response.body<FileMetadata>().embedded?.items.orEmpty()
+                else -> throw IOException("images metadata failed: ${response.status}")
+            }
         }
 
         suspend fun uploadFile(path: String, file: File, overwrite: Boolean = true): Boolean {
