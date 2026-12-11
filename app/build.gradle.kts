@@ -35,6 +35,11 @@ android {
         ?: (project.findProperty("YANDEX_CLIENT_ID") as? String)
         ?: ""
 
+    // Release artifacts must carry a real Yandex client id; debug builds may omit it.
+    if (gradle.startParameter.taskNames.any { it.contains("Release") }) {
+        check(yandexClientId.isNotBlank()) { "YANDEX_CLIENT_ID must be set for release builds" }
+    }
+
     defaultConfig {
         buildConfigField("String", "CLIENT_ID_YANDEX", "\"$yandexClientId\"")
     }

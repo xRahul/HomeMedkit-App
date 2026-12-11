@@ -207,4 +207,12 @@
     <!-- Plurals -->
 
     <string name="cd_navigate_up">Naviguer vers le haut</string>
+    <string name="text_extracting_images_text">Extraction du texte de toutes les images...</string>
+    <string name="text_analyzing_with_gemini">Analyse du texte extrait avec Gemini...</string>
+    <string name="text_extracting_image_text">Extraction du texte de l\'image...</string>
+    <string name="cd_notifications">Notifications</string>
+    <string name="cd_more_options">Plus d\'options</string>
+    <string name="cd_confirm">Confirmer</string>
+    <string name="cd_previous_year">Année précédente</string>
+    <string name="cd_next_year">Année suivante</string>
 </resources>

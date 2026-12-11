@@ -324,4 +324,12 @@
         <item quantity="other">Каждые %d дня</item>
     </plurals>
     <string name="cd_navigate_up">Перейти вверх</string>
+    <string name="text_extracting_images_text">Извлечение текста со всех изображений...</string>
+    <string name="text_analyzing_with_gemini">Анализ извлечённого текста в Gemini...</string>
+    <string name="text_extracting_image_text">Извлечение текста с изображения...</string>
+    <string name="cd_notifications">Уведомления</string>
+    <string name="cd_more_options">Ещё параметры</string>
+    <string name="cd_confirm">Подтвердить</string>
+    <string name="cd_previous_year">Предыдущий год</string>
+    <string name="cd_next_year">Следующий год</string>
 </resources>

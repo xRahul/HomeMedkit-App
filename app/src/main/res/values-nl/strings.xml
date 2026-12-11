@@ -96,4 +96,12 @@
     <!-- Plurals -->
 
     <string name="cd_navigate_up">Navigeren naar boven</string>
+    <string name="text_extracting_images_text">Tekst uit alle afbeeldingen wordt uitgepakt...</string>
+    <string name="text_analyzing_with_gemini">Geëxtraheerde tekst wordt geanalyseerd met Gemini...</string>
+    <string name="text_extracting_image_text">Tekst uit afbeelding wordt uitgepakt...</string>
+    <string name="cd_notifications">Meldingen</string>
+    <string name="cd_more_options">Meer opties</string>
+    <string name="cd_confirm">Bevestigen</string>
+    <string name="cd_previous_year">Vorig jaar</string>
+    <string name="cd_next_year">Volgend jaar</string>
 </resources>

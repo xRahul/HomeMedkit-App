@@ -78,8 +78,10 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug
+      - name: Build APKs
+        run: ./gradlew assembleDebug assembleRelease bundleRelease
+        env:
+          YANDEX_CLIENT_ID: "ci-build-placeholder"
 
       - name: Upload APK
         uses: actions/upload-artifact@v7

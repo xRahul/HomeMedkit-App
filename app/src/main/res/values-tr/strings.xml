@@ -241,4 +241,12 @@
     </plurals>
 
     <string name="cd_navigate_up">Yukarı git</string>
+    <string name="text_extracting_images_text">Tüm görüntülerden metin çıkarılıyor...</string>
+    <string name="text_analyzing_with_gemini">Çıkarılan metin Gemini ile analiz ediliyor...</string>
+    <string name="text_extracting_image_text">Görüntüden metin çıkarılıyor...</string>
+    <string name="cd_notifications">Bildirimler</string>
+    <string name="cd_more_options">Diğer seçenekler</string>
+    <string name="cd_confirm">Onayla</string>
+    <string name="cd_previous_year">Önceki yıl</string>
+    <string name="cd_next_year">Sonraki yıl</string>
 </resources>

@@ -140,7 +140,6 @@ jobs:
         run: ./gradlew assembleRelease assembleDebug bundleRelease
         env:
           YANDEX_CLIENT_ID: ${{ secrets.YANDEX_CLIENT_ID }}
-          YANDEX_CLIENT_SECRET: ${{ secrets.YANDEX_CLIENT_SECRET }}
 
       - name: 'Sign release APK'
         id: sign_apk

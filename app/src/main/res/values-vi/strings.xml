@@ -122,4 +122,12 @@
     </plurals>
 
     <string name="cd_navigate_up">Điều hướng lên</string>
+    <string name="text_extracting_images_text">Đang trích xuất văn bản từ tất cả hình ảnh...</string>
+    <string name="text_analyzing_with_gemini">Đang phân tích văn bản đã trích xuất bằng Gemini...</string>
+    <string name="text_extracting_image_text">Đang trích xuất văn bản từ hình ảnh...</string>
+    <string name="cd_notifications">Thông báo</string>
+    <string name="cd_more_options">Tùy chọn khác</string>
+    <string name="cd_confirm">Xác nhận</string>
+    <string name="cd_previous_year">Năm trước</string>
+    <string name="cd_next_year">Năm sau</string>
 </resources>

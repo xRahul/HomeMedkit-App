@@ -307,4 +307,12 @@
         <item quantity="other">Alle %d Tage</item>
     </plurals>
     <string name="cd_navigate_up">Nach oben navigieren</string>
+    <string name="text_extracting_images_text">Text aus allen Bildern wird extrahiert...</string>
+    <string name="text_analyzing_with_gemini">Extrahierter Text wird mit Gemini analysiert...</string>
+    <string name="text_extracting_image_text">Text aus dem Bild wird extrahiert...</string>
+    <string name="cd_notifications">Benachrichtigungen</string>
+    <string name="cd_more_options">Weitere Optionen</string>
+    <string name="cd_confirm">Bestätigen</string>
+    <string name="cd_previous_year">Vorheriges Jahr</string>
+    <string name="cd_next_year">Nächstes Jahr</string>
 </resources>

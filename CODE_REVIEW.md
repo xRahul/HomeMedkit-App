@@ -1,3 +1,5 @@
+> **Superseeded / historical (v1.2.0).** Kept for history only. Current audit findings, fix plan, and limitation list live in [TD.md](TD.md) §13 and [PRD.md](PRD.md). Roadmap checkmarks below were not re-verified.
+
 # Comprehensive Codebase Audit: HomeMedkit (v1.2.0)
 
 ## Executive Summary

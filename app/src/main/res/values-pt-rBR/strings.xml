@@ -250,4 +250,12 @@
     </plurals>
 
     <string name="cd_navigate_up">Navegar para cima</string>
+    <string name="text_extracting_images_text">Extraindo texto de todas as imagens...</string>
+    <string name="text_analyzing_with_gemini">Analisando o texto extraído com o Gemini...</string>
+    <string name="text_extracting_image_text">Extraindo texto da imagem...</string>
+    <string name="cd_notifications">Notificações</string>
+    <string name="cd_more_options">Mais opções</string>
+    <string name="cd_confirm">Confirmar</string>
+    <string name="cd_previous_year">Ano anterior</string>
+    <string name="cd_next_year">Próximo ano</string>
 </resources>

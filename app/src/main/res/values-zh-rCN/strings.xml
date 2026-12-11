@@ -246,4 +246,12 @@
     </plurals>
 
     <string name="cd_navigate_up">向上导航</string>
+    <string name="text_extracting_images_text">正在从所有图像中提取文本...</string>
+    <string name="text_analyzing_with_gemini">正在用 Gemini 分析提取的文本...</string>
+    <string name="text_extracting_image_text">正在从图像中提取文本...</string>
+    <string name="cd_notifications">通知</string>
+    <string name="cd_more_options">更多选项</string>
+    <string name="cd_confirm">确认</string>
+    <string name="cd_previous_year">上一年</string>
+    <string name="cd_next_year">下一年</string>
 </resources>

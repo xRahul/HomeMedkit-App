@@ -197,4 +197,12 @@
     </plurals>
 
     <string name="cd_navigate_up">Spostati verso l\'alto</string>
+    <string name="text_extracting_images_text">Estrazione del testo da tutte le immagini...</string>
+    <string name="text_analyzing_with_gemini">Analisi del testo estratto con Gemini...</string>
+    <string name="text_extracting_image_text">Estrazione del testo dall\'immagine...</string>
+    <string name="cd_notifications">Notifiche</string>
+    <string name="cd_more_options">Altre opzioni</string>
+    <string name="cd_confirm">Conferma</string>
+    <string name="cd_previous_year">Anno precedente</string>
+    <string name="cd_next_year">Anno successivo</string>
 </resources>

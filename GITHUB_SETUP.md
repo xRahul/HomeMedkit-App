@@ -14,7 +14,6 @@ Navigate to: **Settings > Secrets and variables > Actions > New repository secre
 | `ANDROID_KEYSTORE_PASSWORD` | The password for the keystore file. |
 | `ANDROID_KEY_PASSWORD` | The password for the specific key alias. |
 | `YANDEX_CLIENT_ID` | Your Yandex OAuth App Client ID (for cloud sync). |
-| `YANDEX_CLIENT_SECRET` | Your Yandex OAuth App Client Secret (for cloud sync). |
 | `ACCESS_TOKEN` | (Optional) A Personal Access Token (PAT) with `repo` scope for string sorting. |
 
 ---
@@ -49,9 +48,9 @@ Copy the resulting long string and paste it into the `ANDROID_SIGNING_KEY` secre
 1. Go to the [Yandex OAuth Platform](https://oauth.yandex.ru/).
 2. Register a new application.
 3. Select **"Web services"** as the platform.
-4. Set the **Callback URI** to `https://oauth.yandex.ru/verification_code` (or use the one specified in the app's networking logic).
+4. Set the **Redirect URI** to `app://auth/auth_yandex` — this is the deep link registered in `AndroidManifest.xml` that the app actually uses.
 5. Grant permissions for **Yandex Disk REST API**.
-6. Copy the **ID** and **Password** (Secret) to your GitHub secrets.
+6. Copy only the **Client ID** to the `YANDEX_CLIENT_ID` GitHub secret. The app is a PKCE public client: no client secret is compiled in, requested, or needed.
 
 ---
 

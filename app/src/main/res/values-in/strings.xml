@@ -308,4 +308,12 @@
         <item quantity="other">Setiap %d hari</item>
     </plurals>
     <string name="cd_navigate_up">Navigasi ke atas</string>
+    <string name="text_extracting_images_text">Mengekstrak teks dari semua gambar...</string>
+    <string name="text_analyzing_with_gemini">Menganalisis teks hasil ekstraksi dengan Gemini...</string>
+    <string name="text_extracting_image_text">Mengekstrak teks dari gambar...</string>
+    <string name="cd_notifications">Notifikasi</string>
+    <string name="cd_more_options">Opsi lainnya</string>
+    <string name="cd_confirm">Konfirmasi</string>
+    <string name="cd_previous_year">Tahun sebelumnya</string>
+    <string name="cd_next_year">Tahun berikutnya</string>
 </resources>
