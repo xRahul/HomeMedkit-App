@@ -13,17 +13,13 @@ ktor = "3.4.3"
 material-preferences = "2.2.0"
 material3 = "1.4.0"
 navigation3 = "1.0.0"
-room = "2.8.4"
+room = "2.8.5"
 mockk = "1.14.9"
 work-manager = "2.11.2"
 zxing-android = "3.0.2"
 mlkit-text-recognition = "16.0.1"
 generativeai = "0.9.0"
-play-services-auth = "21.3.0"
-google-api-services-drive = "v3-rev20241027-2.0.0"
-google-api-client-android = "2.9.0"
-guava = "33.6.0-android"
-kotlinx-coroutines-play-services = "1.10.2"
+security-crypto = "1.1.0"
 kotlinx-coroutines-test = "1.10.2"
 
 [libraries]
@@ -57,7 +53,6 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 
 ktor-client-android = { group = "io.ktor", name = "ktor-client-android", version.ref = "ktor" }
 ktor-client-okhttp = { group = "io.ktor", name = "ktor-client-okhttp", version.ref = "ktor" }
-ktor-client-logging = { group = "io.ktor", name = "ktor-client-logging", version.ref = "ktor" }
 ktor-client-authentication = { group = "io.ktor", name = "ktor-client-auth", version.ref = "ktor" }
 ktor-client-content-negotiation = { group = "io.ktor", name = "ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor" }
@@ -69,11 +64,7 @@ zxing-android-cpp = { group = "io.github.zxing-cpp", name = "android", version.r
 
 google-mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkit-text-recognition" }
 google-ai-client-generativeai = { group = "com.google.ai.client.generativeai", name = "generativeai", version.ref = "generativeai" }
-play-services-auth = { group = "com.google.android.gms", name = "play-services-auth", version.ref = "play-services-auth" }
-google-api-services-drive = { group = "com.google.apis", name = "google-api-services-drive", version.ref = "google-api-services-drive" }
-google-api-client-android = { group = "com.google.api-client", name = "google-api-client-android", version.ref = "google-api-client-android" }
-guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
-kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "kotlinx-coroutines-play-services" }
+androidx-security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "security-crypto" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinx-coroutines-test" }
 
 junit-jupiter-api = { group = "org.junit.jupiter", name = "junit-jupiter-api", version.ref = "junit" }
@@ -90,7 +81,6 @@ camera = [
 ktor = [
     "ktor-client-android",
     "ktor-client-okhttp",
-    "ktor-client-logging",
     "ktor-client-authentication",
     "ktor-client-content-negotiation",
     "ktor-client-core",

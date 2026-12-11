@@ -5,7 +5,10 @@ import android.net.Uri
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import kotlinx.coroutines.tasks.await
+import com.google.android.gms.tasks.Task
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import com.google.ai.client.generativeai.GenerativeModel
 import com.google.ai.client.generativeai.type.GenerationConfig
 import com.google.ai.client.generativeai.type.Schema
@@ -36,6 +39,11 @@ data class AiMedicineResult(
 
 object AiMedicineParser {
 
+    private suspend fun <T> Task<T>.awaitMlKit(): T = suspendCancellableCoroutine { cont ->
+        addOnSuccessListener { cont.resume(it) }
+        addOnFailureListener { cont.resumeWithException(it) }
+    }
+
     private val aiJson = Json { ignoreUnknownKeys = true }
 
     internal fun parseAiJson(responseText: String?): AiMedicineResult? {
@@ -59,7 +67,7 @@ object AiMedicineParser {
         return try {
             val image = InputImage.fromFilePath(context, imageUri)
             TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).use { recognizer ->
-                recognizer.process(image).await().text
+                recognizer.process(image).awaitMlKit().text
             }
         } catch (e: Exception) {
             e.printStackTrace()

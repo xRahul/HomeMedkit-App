@@ -109,7 +109,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.workmanager)
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation(libs.androidx.security.crypto)
 
     // ==================== Koin ====================
     implementation(libs.koin.android)
@@ -144,15 +144,6 @@ dependencies {
     implementation(libs.google.mlkit.text.recognition)
     implementation(libs.google.ai.client.generativeai)
 
-    // ==================== Google Drive Sync ====================
-    implementation(libs.play.services.auth)
-    implementation(libs.google.api.services.drive) {
-
-        exclude(group = "org.apache.httpcomponents")
-    }
-    implementation(libs.google.api.client.android)
-    implementation(libs.guava)
-    implementation(libs.kotlinx.coroutines.play.services)
 
     // ==================== Test ====================
     testImplementation(libs.junit.jupiter.api)

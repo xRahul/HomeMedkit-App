@@ -145,9 +145,6 @@ interface AppDAO {
         insertImages(imageList)
     }
 
-    @Query("DELETE FROM images")
-    suspend fun deleteAllImages()
-
     @Insert
     suspend fun insertMedicine(medicine: Medicine): Long
 
@@ -264,13 +261,7 @@ interface AppDAO {
     suspend fun deleteMissingAlarms(ids: List<Long>)
 
     @Insert
-    suspend fun insertAlarm(alarm: Alarm): Long
-
-    @Insert
     suspend fun insertAlarms(alarms: List<Alarm>)
-
-    @Update
-    suspend fun updateAlarm(alarm: Alarm)
 
     @Delete
     suspend fun deleteAlarm(alarm: Alarm)
@@ -406,9 +397,6 @@ interface AppDAO {
 
     @Insert
     suspend fun insertTaken(taken: IntakeTaken): Long
-
-    @Update
-    suspend fun updateTaken(taken: IntakeTaken)
 
     @Delete
     suspend fun deleteTaken(taken: IntakeTaken)

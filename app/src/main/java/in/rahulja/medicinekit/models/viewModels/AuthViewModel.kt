@@ -131,12 +131,6 @@ class AuthViewModel(
         }
     }
 
-    fun loginGoogle(account: android.accounts.Account) {
-        preferences.setAuthYandex(false)
-        updateState { AuthStatus.Success }
-        syncYandex(SyncMode.AUTO)
-    }
-
     fun logoutYandex() {
         viewModelScope.launch {
             updateState { AuthStatus.Loading }
