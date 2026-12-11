@@ -85,15 +85,14 @@ object DataManager {
             false
         } else {
             try {
-                context.contentResolver.openOutputStream(uri)?.let { outputStream ->
-                    ZipOutputStream(outputStream).use { zipOutputStream ->
-                        images.forEach { file ->
-                            file.inputStream().use { inputStream ->
-                                val zipEntry = ZipEntry(file.name)
-                                zipOutputStream.putNextEntry(zipEntry)
-                                inputStream.copyTo(zipOutputStream)
-                                zipOutputStream.closeEntry()
-                            }
+                val outputStream = context.contentResolver.openOutputStream(uri) ?: return@withContext false
+                ZipOutputStream(outputStream).use { zipOutputStream ->
+                    images.forEach { file ->
+                        file.inputStream().use { inputStream ->
+                            val zipEntry = ZipEntry(file.name)
+                            zipOutputStream.putNextEntry(zipEntry)
+                            inputStream.copyTo(zipOutputStream)
+                            zipOutputStream.closeEntry()
                         }
                     }
                 }
@@ -135,17 +134,27 @@ object DataManager {
         val path = context.getDatabasePath(database.openHelper.databaseName)
 
         try {
+            try {
+                database.openHelper.writableDatabase.execSQL("PRAGMA wal_checkpoint(FULL)")
+            } catch (_: Exception) {
+            }
             MedicineDatabase.close()
 
-            context.contentResolver.openOutputStream(uri)?.use { outputStream ->
+            val outputStream = context.contentResolver.openOutputStream(uri) ?: return@withContext false
+            outputStream.use { out ->
                 path.inputStream().use { inputStream ->
-                    inputStream.copyTo(outputStream)
+                    inputStream.copyTo(out)
                 }
             }
 
             true
         } catch (_: Exception) {
             false
+        } finally {
+            try {
+                MedicineDatabase.getInstance(context)
+            } catch (_: Exception) {
+            }
         }
     }
 
@@ -186,84 +195,126 @@ object DataManager {
         }
     }
 
+    private fun readIdentityHash(path: String): String? = try {
+        SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY).use { database ->
+            if (!database.isDatabaseIntegrityOk) {
+                null
+            } else {
+                database.rawQuery("SELECT identity_hash FROM room_master_table LIMIT 1", null).use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }
+            }
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    private suspend fun swapDatabaseFile(context: Context, incoming: File): Boolean {
+        if (readIdentityHash(incoming.path) == null) return false
+
+        val database = MedicineDatabase.getInstance(context)
+        val target = context.getDatabasePath(database.openHelper.databaseName)
+        AlarmSetter.getInstance(context).cancelAll()
+        try {
+            database.openHelper.writableDatabase.execSQL("PRAGMA wal_checkpoint(FULL)")
+        } catch (_: Exception) {
+        }
+        MedicineDatabase.close()
+
+        val dir = target.parentFile ?: context.filesDir
+        val backup = File(dir, target.name + ".pre_restore_backup")
+        val staged = File(dir, target.name + ".restore_tmp")
+        return try {
+            if (target.exists()) target.copyTo(backup, overwrite = true)
+            incoming.copyTo(staged, overwrite = true)
+            listOf("-wal", "-shm", "-journal").forEach { File(target.path + it).delete() }
+            if (!staged.renameTo(target)) {
+                staged.copyTo(target, overwrite = true)
+                staged.delete()
+            }
+            MedicineDatabase.getInstance(context).appDAO().getAllMedicines()
+            backup.delete()
+            true
+        } catch (_: Exception) {
+            try {
+                if (backup.exists()) {
+                    listOf("-wal", "-shm", "-journal").forEach { File(target.path + it).delete() }
+                    backup.copyTo(target, overwrite = true)
+                    backup.delete()
+                }
+                MedicineDatabase.getInstance(context)
+            } catch (_: Exception) {
+            }
+            false
+        } finally {
+            staged.delete()
+        }
+    }
+
     suspend fun importAll(context: Context, uri: Uri) = withContext(Dispatchers.IO) {
         try {
-            context.contentResolver.openInputStream(uri)?.let { inputStream ->
+            val stagingDir = File(context.cacheDir, "import_all_staging")
+            stagingDir.deleteRecursively()
+            stagingDir.mkdirs()
+            val incomingDb = File(stagingDir, DATABASE_NAME)
+            var seenDb = false
+
+            val opened = context.contentResolver.openInputStream(uri)?.use { inputStream ->
                 ZipInputStream(inputStream).use { zipInputStream ->
                     var entry: ZipEntry? = zipInputStream.nextEntry
-
                     while (entry != null) {
-                        if (entry.name == DATABASE_NAME) {
-                            val dbPath = context.getDatabasePath(DATABASE_NAME)
-                            AlarmSetter.getInstance(context).cancelAll()
-                            MedicineDatabase.close()
-                            dbPath.outputStream().use { outputStream ->
-                                zipInputStream.copyTo(outputStream)
-                            }
-                        } else if (entry.name.startsWith("images/") && isSafeImageEntry(entry, context.filesDir)) {
-                            val fileName = entry.name.removePrefix("images/")
-                            if (fileName.isNotEmpty()) {
-                                File(context.filesDir, fileName).outputStream().use { outputStream ->
+                        when {
+                            entry.name == DATABASE_NAME -> {
+                                incomingDb.outputStream().use { outputStream ->
                                     zipInputStream.copyTo(outputStream)
+                                }
+                                seenDb = true
+                            }
+                            entry.name.startsWith("images/") && isSafeImageEntry(entry, stagingDir) -> {
+                                val fileName = entry.name.removePrefix("images/").substringAfterLast("/")
+                                if (fileName.isNotBlank()) {
+                                    File(stagingDir, fileName).outputStream().use { outputStream ->
+                                        zipInputStream.copyTo(outputStream)
+                                    }
                                 }
                             }
                         }
-
                         zipInputStream.closeEntry()
                         entry = zipInputStream.nextEntry
                     }
                 }
                 true
             } ?: false
+
+            val ok = opened && seenDb && swapDatabaseFile(context, incomingDb)
+
+            if (ok) {
+                stagingDir.listFiles()
+                    ?.filter { it.name != DATABASE_NAME }
+                    ?.forEach { staged ->
+                        try {
+                            staged.copyTo(File(context.filesDir, staged.name), overwrite = true)
+                        } catch (_: Exception) {
+                        }
+                    }
+            }
+            stagingDir.deleteRecursively()
+            ok
         } catch (_: Exception) {
             false
         }
     }
 
     suspend fun importDatabase(context: Context, uri: Uri) = withContext(Dispatchers.IO) {
-        fun getHash(path: String) = try {
-            SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY).use { database ->
-                if (database.isDatabaseIntegrityOk) {
-                    val query = "SELECT identity_hash FROM room_master_table LIMIT 1"
-                    database.rawQuery(query, null).use { cursor ->
-                        if (cursor.moveToFirst()) cursor.getString(0) else null
-                    }
-                } else {
-                    null
-                }
-            }
-        } catch (_: Exception) {
-            null
-        }
-
-        val database = MedicineDatabase.getInstance(context)
-        val path = context.getDatabasePath(database.openHelper.databaseName)
         val tempFile = File(context.cacheDir, "database_temp.sqlite")
-
         try {
-            context.contentResolver.openInputStream(uri)?.use { inputStream ->
+            val copied = context.contentResolver.openInputStream(uri)?.use { inputStream ->
                 tempFile.outputStream().use { outputStream ->
                     inputStream.copyTo(outputStream)
                 }
-            }
-
-            val currentHash = getHash(path.path)
-            val newHash = getHash(tempFile.path)
-
-            if (currentHash == newHash) {
-                AlarmSetter.getInstance(context).cancelAll()
-                MedicineDatabase.close()
-
-                tempFile.inputStream().use { inputStream ->
-                    path.outputStream().use { outputStream ->
-                        inputStream.copyTo(outputStream)
-                    }
-                }
-
                 true
-            } else {
-                false
-            }
+            } ?: false
+            copied && swapDatabaseFile(context, tempFile)
         } catch (_: Exception) {
             false
         } finally {
