@@ -748,7 +748,9 @@ private fun ItemSchedule(
     showDialogDelete: ((Long) -> Unit)? = null,
     showDialogScheduleToTaken: ((IntakeModel) -> Unit)? = null
 ) = ListItem(
-    modifier = modifier.padding(vertical = 4.dp).clickable { showDialog?.invoke(item.id) },
+    modifier = modifier.padding(vertical = 4.dp).clickable {
+        if (showDialogScheduleToTaken != null) showDialogScheduleToTaken.invoke(item) else showDialog?.invoke(item.id)
+    },
     headlineContent = {
         Text(
             text = item.title,

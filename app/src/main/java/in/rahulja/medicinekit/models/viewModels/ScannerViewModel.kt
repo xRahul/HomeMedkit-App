@@ -39,6 +39,7 @@ class ScannerViewModel(
                 if (currentState != ScannerState.Default && currentState != ScannerState.Idle) return@launch
 
                 val normalizedCode = with(code) {
+                    if (length == 13) return@with code
                     val startIndex = indexOf("01")
                     if (startIndex == -1 || length < startIndex + 31) {
                         return@with null
@@ -54,13 +55,13 @@ class ScannerViewModel(
 
                 if (normalizedCode == null) {
                     _event.send(ScannerEvent.ShowSnackbar.IncorrectCode)
-                    awaitCancellation()
+                    return@launch
                 }
 
                 val duplicateId = dao.findDuplicateMedicine(normalizedCode)
                 if (duplicateId != null) {
                     _event.send(ScannerEvent.Navigate(duplicateId, null, true))
-                    awaitCancellation()
+                    return@launch
                 }
 
                 updateState { ScannerState.Loading }
@@ -84,7 +85,7 @@ class ScannerViewModel(
                                 dao.updateImages(images)
 
                                 _event.send(ScannerEvent.Navigate(id))
-                                awaitCancellation()
+                                return@launch
                             } else {
                                 _event.send(ScannerEvent.ShowSnackbar.IncorrectCode)
                             }

@@ -116,7 +116,7 @@ fun MedicineDialogs(
     val context = LocalContext.current
 
     when (val dialog = state.dialogState) {
-        MedicineDialogState.Loading -> BoxLoading(Modifier.zIndex(10f), state.loadingMessage)
+        MedicineDialogState.Loading -> BoxLoading(Modifier.zIndex(10f), state.loadingMessage?.let { stringResource(it) })
 
         MedicineDialogState.DataLoss -> DialogDataLoss(
             onDismiss = { event(MedicineEvent.ToggleDialog(MedicineDialogState.DataLoss)) },

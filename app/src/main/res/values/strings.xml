@@ -348,4 +348,12 @@
     <string name="text_parsed_image_text" translatable="false">Parsed Text from Images</string>
     <string name="action_extract_text" translatable="false">Extract Text</string>
     <string name="action_format_with_gemini" translatable="false">Auto-fill with Gemini</string>
+    <string name="text_extracting_images_text">Extracting text from all images...</string>
+    <string name="text_analyzing_with_gemini">Analyzing extracted text with Gemini...</string>
+    <string name="text_extracting_image_text">Extracting text from image...</string>
+    <string name="cd_notifications">Notifications</string>
+    <string name="cd_more_options">More options</string>
+    <string name="cd_confirm">Confirm</string>
+    <string name="cd_previous_year">Previous year</string>
+    <string name="cd_next_year">Next year</string>
 </resources>

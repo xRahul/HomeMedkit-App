@@ -15,7 +15,7 @@ object Formatter {
     private val locale: java.util.Locale
         get() = Locale.current.platformLocale
 
-    private val formatter = DecimalFormat.getInstance(locale).apply {
+    private val formatter get() = DecimalFormat.getInstance(locale).apply {
         maximumFractionDigits = 4
     }
 
@@ -29,19 +29,19 @@ object Formatter {
         get() = DateTimeFormatter.ofPattern("d MMMM, E", locale)
 
     val FORMAT_DD_MM_YYYY: DateTimeFormatter
-        get() = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+        get() = DateTimeFormatter.ofPattern("dd.MM.yyyy", locale)
 
     val FORMAT_DD_MM: DateTimeFormatter
-        get() = DateTimeFormatter.ofPattern("dd MMMM")
+        get() = DateTimeFormatter.ofPattern("dd MMMM", locale)
 
     val FORMAT_H_MM: DateTimeFormatter
-        get() = DateTimeFormatter.ofPattern("H:mm")
+        get() = DateTimeFormatter.ofPattern("H:mm", locale)
 
     val FORMAT_DD_MM_YYYY_HH_MM: DateTimeFormatter
-        get() = DateTimeFormatter.ofPattern("dd.MM.yyyy H:mm")
+        get() = DateTimeFormatter.ofPattern("dd.MM.yyyy H:mm", locale)
 
     private val FORMAT_MM_YYYY: DateTimeFormatter
-        get() = DateTimeFormatter.ofPattern("MM/yyyy")
+        get() = DateTimeFormatter.ofPattern("MM/yyyy", locale)
 
     fun getDateTime(millis: Long): ZonedDateTime = Instant.ofEpochMilli(millis).atZone(ZONE)
 
@@ -62,7 +62,7 @@ object Formatter {
     fun toExpDate(milli: Long): String = if (milli <= 0) BLANK
     else getDateTime(milli).format(FORMAT_LONG)
 
-    fun cardFormat(millis: Long): String = if (millis == -1L) BLANK
+    fun cardFormat(millis: Long): String = if (millis <= 0L) BLANK
     else getDateTime(millis).format(FORMAT_MM_YYYY)
 
     fun toTimestamp(date: String? = null, time: String? = null, hour: Int? = null, minute: Int? = null): Long {

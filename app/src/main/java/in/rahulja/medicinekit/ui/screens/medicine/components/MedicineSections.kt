@@ -213,10 +213,8 @@ fun MedicineAdditionalInfoSection(state: MedicineState, event: (MedicineEvent) -
                         }
                     }
                     if (state.extractedImagesText.isNotEmpty()) {
-                        val apiKey = preferences.geminiApiKey
-                        val context = LocalContext.current
                         Button(
-                            onClick = { event(MedicineEvent.AnalyzeTextWithGemini(apiKey)) },
+                            onClick = { event(MedicineEvent.AnalyzeTextWithGemini(preferences.geminiApiKey)) },
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(stringResource(R.string.action_format_with_gemini))

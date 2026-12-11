@@ -24,10 +24,11 @@ fun NavigationIcon(onNavigate: () -> Unit) = IconButton(onNavigate) {
 fun VectorIcon(
     @DrawableRes icon: Int,
     modifier: Modifier = Modifier,
-    tint: Color = LocalContentColor.current
+    tint: Color = LocalContentColor.current,
+    contentDescription: String? = null
 ) = Icon(
     imageVector = ImageVector.vectorResource(icon),
-    contentDescription = null,
+    contentDescription = contentDescription,
     modifier = modifier,
     tint = tint
 )

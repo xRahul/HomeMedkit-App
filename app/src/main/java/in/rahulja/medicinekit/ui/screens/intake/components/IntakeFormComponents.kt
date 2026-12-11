@@ -96,6 +96,13 @@ fun Amount(state: IntakeState, event: (IntakeEvent) -> Unit) =
         if (state.sameAmount) {
             val textFieldState = rememberTextFieldState(state.pickedTime.first().amount)
 
+            LaunchedEffect(state.pickedTime.firstOrNull()?.amount) {
+                val external = state.pickedTime.firstOrNull()?.amount.orEmpty()
+                if (external != textFieldState.text.toString()) {
+                    textFieldState.edit { replace(0, length, external) }
+                }
+            }
+
             LaunchedEffect(textFieldState) {
                 snapshotFlow { textFieldState.text.toString() }.collectLatest {
                     event(IntakeEvent.SetAmount(it))
@@ -229,6 +236,12 @@ fun Time(state: IntakeState, event: (IntakeEvent) -> Unit) =
 
                 if (!state.sameAmount) {
                     val textFieldState = rememberTextFieldState(amountTime.amount)
+
+                    LaunchedEffect(amountTime.amount) {
+                        if (amountTime.amount != textFieldState.text.toString()) {
+                            textFieldState.edit { replace(0, length, amountTime.amount) }
+                        }
+                    }
 
                     LaunchedEffect(textFieldState) {
                         snapshotFlow { textFieldState.text.toString() }.collectLatest {

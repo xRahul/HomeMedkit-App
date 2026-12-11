@@ -34,11 +34,7 @@ class AuthViewModel(
 
     internal override fun loadData() {
         when {
-            preferences.token != null -> {
-                if (preferences.authIsYandex) {
-                    checkConnection()
-                }
-            }
+            preferences.token != null && preferences.authIsYandex -> checkConnection()
 
             code != null -> getTokenYandex(code)
 

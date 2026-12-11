@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import `in`.rahulja.medicinekit.R
 import `in`.rahulja.medicinekit.data.dao.AppDAO
 import `in`.rahulja.medicinekit.data.dto.Image
 import `in`.rahulja.medicinekit.data.dto.Kit
@@ -263,7 +264,7 @@ class MedicineViewModel(
             is MedicineEvent.PickKit -> updateState { it.copy(kits = it.kits.toggle(event.kit)) }
 
             is MedicineEvent.ExtractTextFromImages -> {
-                updateState { it.copy(isLoading = true, loadingMessage = "Extracting text from all images...") }
+                updateState { it.copy(isLoading = true, loadingMessage = R.string.text_extracting_images_text) }
                 viewModelScope.launch {
                     try {
                         val combinedText = parserUseCase.extractTextFromImages(currentState.images)
@@ -277,7 +278,7 @@ class MedicineViewModel(
             }
 
             is MedicineEvent.AnalyzeTextWithGemini -> {
-                updateState { it.copy(isLoading = true, loadingMessage = "Analyzing extracted text with Gemini...") }
+                updateState { it.copy(isLoading = true, loadingMessage = R.string.text_analyzing_with_gemini) }
                 viewModelScope.launch {
                     try {
                         val result = parserUseCase.analyzeTextWithGemini(
@@ -306,7 +307,7 @@ class MedicineViewModel(
             }
 
             is MedicineEvent.ProcessImageWithAi -> {
-                updateState { it.copy(isLoading = false, loadingMessage = "Extracting text from image...", dialogState = MedicineDialogState.Loading) }
+                updateState { it.copy(isLoading = true, loadingMessage = R.string.text_extracting_image_text, dialogState = MedicineDialogState.Loading) }
                 viewModelScope.launch {
                     try {
                         if (event.useAi) {

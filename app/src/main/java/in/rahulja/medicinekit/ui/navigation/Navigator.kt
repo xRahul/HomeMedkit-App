@@ -7,17 +7,28 @@ class Navigator(val state: NavigationState) {
         if (route in state.backStacks.keys) {
             state.topLevelRoute = route
         } else {
-            state.backStacks[state.topLevelRoute]?.add(route)
+            val stack = state.backStacks[state.topLevelRoute]
+            if (stack != null && stack.lastOrNull() != route) {
+                stack.add(route)
+            }
         }
     }
 
     fun navigateAndClearStack(route: NavKey) {
-        state.backStacks[state.topLevelRoute]?.retainAll(setOf(route))
+        if (route in state.backStacks.keys) {
+            state.topLevelRoute = route
+            return
+        }
+        val stack = state.backStacks[state.topLevelRoute] ?: return
+        stack.retainAll(setOf(route))
+        if (stack.isEmpty()) {
+            stack.add(route)
+        }
     }
 
     fun goBack() {
         val currentStack = state.backStacks[state.topLevelRoute] ?: throw IllegalStateException()
-        val currentRoute = currentStack.last()
+        val currentRoute = currentStack.lastOrNull() ?: state.topLevelRoute
 
         if (currentRoute == state.topLevelRoute) {
             state.topLevelRoute = state.startRoute

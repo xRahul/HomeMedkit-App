@@ -79,6 +79,18 @@ interface AppDAO {
         }
     }
 
+    @Query("UPDATE intakes_taken SET taken = 0, inFact = 0 WHERE takenId = :id AND taken = 1")
+    suspend fun setTakenOffOnce(id: Long): Int
+
+    @Transaction
+    suspend fun applyTakenTransition(takenId: Long, medicineId: Long, amount: Double, taken: Boolean, inFact: Long) {
+        if (taken) {
+            if (setTakenOnce(takenId, inFact) == 1) intakeMedicine(medicineId, amount)
+        } else {
+            if (setTakenOffOnce(takenId) == 1) untakeMedicine(medicineId, amount)
+        }
+    }
+
     @Transaction
     suspend fun insertTakenAndDecrementStock(taken: IntakeTaken): Long {
         val id = insertTaken(taken)
@@ -216,13 +228,12 @@ interface AppDAO {
     @Transaction
     @Query(
         """
-        SELECT alarms.alarmId, alarms.`trigger`, alarms.amount, images.image, 
+        SELECT alarms.alarmId, alarms.`trigger`, alarms.amount, COALESCE((SELECT image FROM images WHERE medicineId = medicines.id ORDER BY position ASC LIMIT 1), '') AS image, 
         medicines.nameAlias, medicines.productName, medicines.prodFormNormName, medicines.doseType
         FROM alarms
         JOIN intakes ON intakes.intakeId = alarms.intakeId 
         JOIN medicines ON medicines.id = intakes.medicineId 
-        LEFT JOIN images ON images.medicineId = medicines.id
-        WHERE (:search = '' OR LOWER(medicines.productName) LIKE '%' || LOWER(:search) || '%')
+        WHERE (:search = '' OR LOWER(medicines.productName) LIKE '%' || LOWER(:search) || '%' OR LOWER(medicines.nameAlias) LIKE '%' || LOWER(:search) || '%')
         GROUP BY alarms.alarmId
         ORDER BY alarms.`trigger`
     """
@@ -270,6 +281,14 @@ interface AppDAO {
     suspend fun consumeAlarmAndInsertTaken(alarm: Alarm, taken: IntakeTaken): Long {
         deleteAlarm(alarm)
         return insertTaken(taken)
+    }
+
+    @Transaction
+    suspend fun consumeAlarmInsertTakenAndDecrement(alarm: Alarm, taken: IntakeTaken): Long {
+        deleteAlarm(alarm)
+        val id = insertTaken(taken)
+        intakeMedicine(taken.medicineId, taken.amount)
+        return id
     }
 
     // ============================== IntakeDayDAO ==============================

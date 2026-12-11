@@ -123,8 +123,13 @@ fun SettingsScreen(onAuthClick: () -> Unit) {
     val aiMode by model.aiMode.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.showKits, state.showPermissions) {
-        if (state.showKits || state.showPermissions) barVisibility.hide()
-        else barVisibility.show()
+        try {
+            if (state.showKits || state.showPermissions) barVisibility.hide()
+            else barVisibility.show()
+            kotlinx.coroutines.awaitCancellation()
+        } finally {
+            barVisibility.show()
+        }
     }
 
     ProvidePreferenceLocals {
@@ -528,7 +533,10 @@ private fun KitsManager(
         if (show) {
             AlertDialog(
                 title = { Text(stringResource(R.string.text_kit_title)) },
-                onDismissRequest = { show = false },
+                onDismissRequest = {
+                    show = false
+                    kit = Kit(position = list.size.toLong())
+                },
                 confirmButton = {
                     TextButton(
                         enabled = kit.title.isNotBlank(),
@@ -536,6 +544,7 @@ private fun KitsManager(
                         onClick = {
                             onUpsert(kit)
                             show = false
+                            kit = Kit(position = list.size.toLong())
                         }
                     )
                 },

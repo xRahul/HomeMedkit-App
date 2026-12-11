@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,21 +49,22 @@ fun MonthYear(
     currentMonth: Int = LocalDate.now().month.value - 1,
     currentYear: Int = LocalDate.now().year
 ) {
-    val months = DateFormatSymbols.getInstance().shortMonths
+    val months = DateFormatSymbols.getInstance().shortMonths.filter { it.isNotBlank() }
 
-    var month by remember { mutableStateOf(months[currentMonth]) }
-    var year by remember { mutableIntStateOf(currentYear) }
+    var monthIndex by rememberSaveable { mutableIntStateOf(currentMonth.coerceIn(0, months.lastIndex)) }
+    var year by rememberSaveable { mutableIntStateOf(currentYear) }
 
     Dialog(cancel) {
         Surface(shape = CardDefaults.shape) {
             Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
                 Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
                     IconButton(
-                        onClick = { year-- },
+                        onClick = { year = (year - 1).coerceAtLeast(1970) },
                         content = {
                             VectorIcon(
                                 icon = R.drawable.vector_keyboard_arrow_left,
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(36.dp),
+                                contentDescription = stringResource(R.string.cd_previous_year)
                             )
                         }
                     )
@@ -76,11 +78,12 @@ fun MonthYear(
                     )
 
                     IconButton(
-                        onClick = { year++ },
+                        onClick = { year = (year + 1).coerceAtMost(2100) },
                         content = {
                             VectorIcon(
                                 icon = R.drawable.vector_keyboard_arrow_right,
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(36.dp),
+                                contentDescription = stringResource(R.string.cd_next_year)
                             )
                         }
                     )
@@ -88,30 +91,30 @@ fun MonthYear(
 
                 Card(Modifier.fillMaxWidth()) {
                     FlowRow(Modifier.fillMaxWidth(), Arrangement.Center) {
-                        months.forEach {
+                        months.forEachIndexed { index, monthName ->
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .clip(CircleShape)
                                     .size(76.dp)
-                                    .clickable { month = it }
+                                    .clickable { monthIndex = index }
                             ) {
-                                val boxSize by animateDpAsState(if (month == it) 60.dp else 0.dp)
+                                val boxSize by animateDpAsState(if (monthIndex == index) 60.dp else 0.dp)
 
                                 Box(
                                     modifier = Modifier
                                         .size(boxSize)
                                         .background(
                                             shape = CircleShape,
-                                            color = if (month == it) MaterialTheme.colorScheme.secondary
+                                            color = if (monthIndex == index) MaterialTheme.colorScheme.secondary
                                             else Color.Transparent
                                         )
                                 )
 
                                 Text(
-                                    text = it.uppercase().removeSuffix("."),
+                                    text = monthName.uppercase().removeSuffix("."),
                                     fontWeight = FontWeight.Medium,
-                                    color = if (month == it) MaterialTheme.colorScheme.onSecondary
+                                    color = if (monthIndex == index) MaterialTheme.colorScheme.onSecondary
                                     else MaterialTheme.colorScheme.onPrimaryContainer,
                                 )
                             }
@@ -124,7 +127,7 @@ fun MonthYear(
                         Text(stringResource(text_cancel))
                     }
 
-                    TextButton({ confirm(months.indexOf(month) + 1, year) }) {
+                    TextButton({ confirm(monthIndex + 1, year) }) {
                         Text(stringResource(text_save))
                     }
                 }

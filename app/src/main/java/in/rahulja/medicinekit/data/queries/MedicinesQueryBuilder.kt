@@ -4,7 +4,6 @@ import androidx.sqlite.db.SimpleSQLiteQuery
 import `in`.rahulja.medicinekit.data.dto.Kit
 import `in`.rahulja.medicinekit.utils.BLANK
 import `in`.rahulja.medicinekit.utils.enums.Sorting
-import `in`.rahulja.medicinekit.utils.extensions.escapeFts
 
 object MedicinesQueryBuilder {
     fun selectBy(search: String, order: Sorting, hideEmpty: Boolean, kits: Set<Kit>): SimpleSQLiteQuery {
@@ -39,8 +38,8 @@ object MedicinesQueryBuilder {
         val orderClause = when (order) {
             Sorting.IN_NAME -> "COALESCE(NULLIF(m.nameAlias, ''), m.productName) COLLATE NOCASE ASC"
             Sorting.RE_NAME -> "COALESCE(NULLIF(m.nameAlias, ''), m.productName) COLLATE NOCASE DESC"
-            Sorting.IN_DATE -> "m.expDate ASC"
-            Sorting.RE_DATE -> "m.expDate DESC"
+            Sorting.IN_DATE -> "(m.expDate < 0), m.expDate ASC"
+            Sorting.RE_DATE -> "(m.expDate < 0), m.expDate DESC"
         }
 
         basicQuery.append(" ORDER BY $orderClause")
@@ -49,10 +48,13 @@ object MedicinesQueryBuilder {
     }
 
     private fun buildFtsQuery(search: String): String {
-        val trimmed = search.trim()
-        if (trimmed.isBlank()) return "*"
-        // Escape FTS special characters but keep as phrase for multi-word, add trailing * for prefix
-        return trimmed.escapeFts() + "*"
+        // Per-token prefix terms AND-joined. Quoted-phrase prefix ("para"*) matches nothing in FTS4.
+        val terms = search.trim().split(Regex("\\s+"))
+            .mapNotNull { token ->
+                val clean = token.replace(Regex("[^\\p{L}\\p{N}_-]"), "")
+                if (clean.isEmpty()) null else "$clean*"
+            }
+        return terms.joinToString(" AND ").ifBlank { "*" }
     }
 
     val selectAll = selectBy(BLANK, Sorting.IN_NAME, false, emptySet())

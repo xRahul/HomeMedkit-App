@@ -8,6 +8,7 @@ import android.os.Build
 import android.view.WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -30,6 +31,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -40,7 +42,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -51,9 +58,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import `in`.rahulja.medicinekit.R
 import `in`.rahulja.medicinekit.data.MedicineDatabase
+import `in`.rahulja.medicinekit.data.model.IntakeTakenFull
+import `in`.rahulja.medicinekit.data.model.MedicineFull
 import `in`.rahulja.medicinekit.ui.elements.MedicineImage
 import `in`.rahulja.medicinekit.ui.elements.VectorIcon
 import `in`.rahulja.medicinekit.utils.ACTION_CLOSE_ALL_FULL_SCREEN_INTENTS
@@ -72,9 +80,36 @@ fun IntakeFullScreen(medicineId: Long, takenId: Long, amount: Double, onBack: ((
     val database = MedicineDatabase.getInstance(context)
     val manager = NotificationManagerCompat.from(context)
 
-    val medicine = runBlocking { database.appDAO().getMedicineById(medicineId) } ?: return
-    val intake = runBlocking { database.appDAO().getTakenById(takenId) } ?: return
-    val image = runBlocking { database.appDAO().getMedicineImage(medicineId) }
+    var medicine by remember { mutableStateOf<MedicineFull?>(null) }
+    var intake by remember { mutableStateOf<IntakeTakenFull?>(null) }
+    var image by remember { mutableStateOf(BLANK) }
+    var loadFinished by remember { mutableStateOf(false) }
+
+    LaunchedEffect(medicineId, takenId) {
+        medicine = database.appDAO().getMedicineById(medicineId)
+        intake = database.appDAO().getTakenById(takenId)
+        image = database.appDAO().getMedicineImage(medicineId).orEmpty()
+        loadFinished = true
+    }
+
+    if (!loadFinished) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    val medicineFull = medicine
+    val intakeRow = intake
+    if (medicineFull == null || intakeRow == null) {
+        LaunchedEffect(Unit) {
+            if (onBack != null) onBack() else activity?.finishAndRemoveTask()
+        }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
 
     val flag = manager.activeNotifications.size > 1 && manager.activeNotifications
         .filter { it.packageName == context.packageName }
@@ -95,10 +130,13 @@ fun IntakeFullScreen(medicineId: Long, takenId: Long, amount: Double, onBack: ((
         }
     }
 
+    var confirmed by remember { mutableStateOf(false) }
+
     fun onConfirm() {
+        if (confirmed) return
+        confirmed = true
         scope.launch {
-            database.appDAO().setTaken(takenId, true, System.currentTimeMillis())
-            database.appDAO().intakeMedicine(medicineId, amount)
+            database.appDAO().confirmTakenOnce(takenId, medicineId, amount)
             onDismiss()
         }
     }
@@ -116,8 +154,9 @@ fun IntakeFullScreen(medicineId: Long, takenId: Long, amount: Double, onBack: ((
 
                     manager.cancel(takenId.toInt())
                     database.appDAO().setNotified(takenId)
-                    database.appDAO().setTaken(takenId, true, System.currentTimeMillis())
-                    database.appDAO().intakeMedicine(medicineId, amount)
+                    if (item.notification.extras.getBoolean(IS_ENOUGH_IN_STOCK)) {
+                        database.appDAO().confirmTakenOnce(takenId, medicineId, amount)
+                    }
                 }
 
             if (onBack != null) {
@@ -127,6 +166,8 @@ fun IntakeFullScreen(medicineId: Long, takenId: Long, amount: Double, onBack: ((
             }
         }
     }
+
+    BackHandler { onDismiss() }
 
     DisposableEffect(Unit) {
         activity?.window?.addFlags(FLAG_KEEP_SCREEN_ON or FLAG_ALLOW_LOCK_WHILE_SCREEN_ON)
@@ -187,10 +228,11 @@ fun IntakeFullScreen(medicineId: Long, takenId: Long, amount: Double, onBack: ((
 
             AssistChip(
                 onClick = {},
+                enabled = false,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f)),
                 label = {
                     Text(
-                        text = Formatter.timeFormat(intake.trigger),
+                        text = Formatter.timeFormat(intakeRow.trigger),
                         color = MaterialTheme.colorScheme.onErrorContainer
                     )
                 },
@@ -234,13 +276,13 @@ fun IntakeFullScreen(medicineId: Long, takenId: Long, amount: Double, onBack: ((
 
                 Spacer(Modifier.height(32.dp))
 
-                InfoRow(R.string.text_title, medicine.nameAlias.ifEmpty(medicine::productName))
+                InfoRow(R.string.text_title, medicineFull.nameAlias.ifEmpty(medicineFull::productName))
                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 0.5.dp)
 
-                InfoRow(R.string.text_intake_amount, "${Formatter.decimalFormat(amount)} ${stringResource(medicine.doseType.title)}")
+                InfoRow(R.string.text_intake_amount, "${Formatter.decimalFormat(amount)} ${stringResource(medicineFull.doseType.title)}")
                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 0.5.dp)
 
-                InfoRow(R.string.text_remainder_after, "${Formatter.decimalFormat(medicine.prodAmount.minus(amount))} ${stringResource(medicine.doseType.title)}")
+                InfoRow(R.string.text_remainder_after, "${Formatter.decimalFormat(medicineFull.prodAmount.minus(amount).coerceAtLeast(0.0))} ${stringResource(medicineFull.doseType.title)}")
             }
         }
 

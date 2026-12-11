@@ -180,8 +180,8 @@ class IntakesViewModel(
                 val medicine = dao.getMedicineById(intake.medicineId) ?: return@launch
                 val image = dao.getMedicineImage(medicine.id).orEmpty()
 
-                dao.deleteAlarm(alarm)
-                dao.insertTaken(
+                dao.consumeAlarmInsertTakenAndDecrement(
+                    alarm,
                     IntakeTaken(
                         medicineId = medicine.id,
                         intakeId = alarm.intakeId,
@@ -197,8 +197,6 @@ class IntakesViewModel(
                         notified = true
                     )
                 )
-
-                dao.intakeMedicine(medicine.id, alarm.amount)
 
                 alarmManager.setPreAlarm(intake.intakeId)
             }
@@ -275,26 +273,19 @@ class IntakesViewModel(
         private fun saveTaken(manager: NotificationManagerCompat) {
             val takenId = currentState.takenId
             val takenNow = currentState.selection == 1
-            val takenOld = currentState.taken
 
             with(manager) {
                 cancel(takenId.toInt())
                 cancel(currentState.alarmId.toInt())
             }
 
+            val medicineId = currentState.medicine?.id
+            val amount = currentState.amount
+            val inFact = currentState.inFact
             viewModelScope.launch {
-                dao.setTaken(takenId, takenNow, if (takenNow) currentState.inFact else 0L)
                 dao.setNotified(takenId)
-
-                currentState.medicine?.let { medicine ->
-                    with(dao) {
-                        getMedicineById(medicine.id)?.let {
-                            when {
-                                takenNow && !takenOld -> intakeMedicine(it.id, currentState.amount)
-                                !takenNow && takenOld -> untakeMedicine(it.id, currentState.amount)
-                            }
-                        }
-                    }
+                if (medicineId != null) {
+                    dao.applyTakenTransition(takenId, medicineId, amount, takenNow, if (takenNow) inFact else 0L)
                 }
             }
 
@@ -330,8 +321,7 @@ class IntakesViewModel(
                     )
 
                     viewModelScope.launch {
-                        dao.insertTaken(taken)
-                        dao.intakeMedicine(taken.medicineId, taken.amount)
+                        dao.insertTakenAndDecrementStock(taken)
                     }
 
                     closeDialog()

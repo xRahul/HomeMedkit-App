@@ -50,13 +50,13 @@ fun TopBarActions(
         if (onNavigate != null) {
             FilledIconButton(
                 onClick = onNavigate,
-                content = { VectorIcon(R.drawable.vector_notification) }
+                content = { VectorIcon(R.drawable.vector_notification, contentDescription = stringResource(R.string.cd_notifications)) }
             )
         }
 
         IconButton(
             onClick = { expanded = !expanded },
-            content = { VectorIcon(R.drawable.vector_dropdown_more) }
+            content = { VectorIcon(R.drawable.vector_dropdown_more, contentDescription = stringResource(R.string.cd_more_options)) }
         )
 
         DropdownMenu(
@@ -101,6 +101,6 @@ fun TopBarActions(
             )
         }
     } else {
-        OutlinedIconButton(onClick = onSave) { VectorIcon(R.drawable.vector_confirm) }
+        OutlinedIconButton(onClick = onSave) { VectorIcon(R.drawable.vector_confirm, contentDescription = stringResource(R.string.cd_confirm)) }
     }
 }

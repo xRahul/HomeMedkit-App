@@ -47,6 +47,12 @@ fun InfoTextField(
         if (editing) {
             val textFieldState = rememberTextFieldState(value)
 
+            LaunchedEffect(value) {
+                if (value != textFieldState.text.toString()) {
+                    textFieldState.edit { replace(0, length, value) }
+                }
+            }
+
             LaunchedEffect(textFieldState) {
                 snapshotFlow { textFieldState.text.toString() }.collectLatest(onValueChange)
             }

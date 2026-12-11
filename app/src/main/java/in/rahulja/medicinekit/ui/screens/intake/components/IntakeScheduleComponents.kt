@@ -64,7 +64,7 @@ import androidx.compose.ui.text.intl.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SchemaType(state: IntakeState, event: (IntakeEvent) -> Unit) = OutlinedCard {
-    ExposedDropdownMenuBox(state.showSchemaTypePicker, {}) {
+    ExposedDropdownMenuBox(state.showSchemaTypePicker, { event(IntakeEvent.ShowSchemaTypePicker) }) {
         ListItem(
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
             headlineContent = { Text(stringResource(R.string.intake_text_schema_type)) },
@@ -80,7 +80,7 @@ fun SchemaType(state: IntakeState, event: (IntakeEvent) -> Unit) = OutlinedCard 
                 }
             }
         )
-        ExposedDropdownMenu(state.showSchemaTypePicker, {}) {
+        ExposedDropdownMenu(state.showSchemaTypePicker, { event(IntakeEvent.ShowSchemaTypePicker) }) {
             SchemaType.entries.forEach {
                 DropdownMenuItem(
                     onClick = { event(IntakeEvent.SetSchemaType(it)) },
@@ -133,7 +133,7 @@ fun DaysPicker(state: IntakeState, event: (IntakeEvent) -> Unit) = OutlinedCard 
 @Composable
 fun Interval(state: IntakeState, event: (IntakeEvent) -> Unit) =
     OutlinedCard(Modifier.animateContentSize()) {
-        ExposedDropdownMenuBox(state.showIntervalTypePicker, {}) {
+        ExposedDropdownMenuBox(state.showIntervalTypePicker, { event(IntakeEvent.ShowIntervalTypePicker) }) {
             ListItem(
                 modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                 headlineContent = { Text(stringResource(R.string.intake_text_interval)) },
@@ -149,7 +149,7 @@ fun Interval(state: IntakeState, event: (IntakeEvent) -> Unit) =
                     }
                 }
             )
-            ExposedDropdownMenu(state.showIntervalTypePicker, {}) {
+            ExposedDropdownMenu(state.showIntervalTypePicker, { event(IntakeEvent.ShowIntervalTypePicker) }) {
                 Interval.entries.forEach {
                     DropdownMenuItem(
                         onClick = { event(IntakeEvent.SetInterval(it)) },
@@ -161,6 +161,12 @@ fun Interval(state: IntakeState, event: (IntakeEvent) -> Unit) =
 
         if (state.intervalType == Interval.CUSTOM) {
             val textFieldState = rememberTextFieldState(state.interval)
+
+            LaunchedEffect(state.interval) {
+                if (state.interval != textFieldState.text.toString()) {
+                    textFieldState.edit { replace(0, length, state.interval) }
+                }
+            }
 
             LaunchedEffect(textFieldState) {
                 snapshotFlow { textFieldState.text.toString() }.collectLatest {
@@ -199,7 +205,7 @@ fun Interval(state: IntakeState, event: (IntakeEvent) -> Unit) =
 fun Period(state: IntakeState, event: (IntakeEvent) -> Unit) =
     OutlinedCard(Modifier.animateContentSize()) {
         Row(Modifier.height(IntrinsicSize.Max), verticalAlignment = Alignment.CenterVertically) {
-            ExposedDropdownMenuBox(state.showPeriodTypePicker, {}, Modifier.weight(1f)) {
+            ExposedDropdownMenuBox(state.showPeriodTypePicker, { event(IntakeEvent.ShowPeriodTypePicker) }, Modifier.weight(1f)) {
                 ListItem(
                     modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                     headlineContent = { Text(stringResource(R.string.intake_text_period)) },
@@ -215,7 +221,7 @@ fun Period(state: IntakeState, event: (IntakeEvent) -> Unit) =
                         }
                     }
                 )
-                ExposedDropdownMenu(state.showPeriodTypePicker, {}) {
+                ExposedDropdownMenu(state.showPeriodTypePicker, { event(IntakeEvent.ShowPeriodTypePicker) }) {
                     Period.entries.forEach {
                         DropdownMenuItem(
                             onClick = { event(IntakeEvent.SetPeriod(it)) },
@@ -226,6 +232,12 @@ fun Period(state: IntakeState, event: (IntakeEvent) -> Unit) =
 
             if (state.periodType == Period.OTHER) {
                 val textFieldState = rememberTextFieldState(state.period)
+
+                LaunchedEffect(state.period) {
+                    if (state.period != textFieldState.text.toString()) {
+                        textFieldState.edit { replace(0, length, state.period) }
+                    }
+                }
 
                 LaunchedEffect(textFieldState) {
                     snapshotFlow { textFieldState.text.toString() }.collectLatest {
