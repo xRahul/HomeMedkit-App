@@ -80,8 +80,6 @@ jobs:
 
       - name: Build APKs
         run: ./gradlew assembleDebug assembleRelease bundleRelease
-        env:
-          YANDEX_CLIENT_ID: "ci-build-placeholder"
 
       - name: Upload APK
         uses: actions/upload-artifact@v7

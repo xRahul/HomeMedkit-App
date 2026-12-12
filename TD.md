@@ -105,7 +105,7 @@ Modes (`AiMode`): ML_KIT = on-device OCR only (result name = first 50 chars, ful
 ## 9. Security design
 
 - Secrets at rest: access/refresh tokens and Gemini key in `SecureStore` (EncryptedSharedPreferences, AES256-SIV keys / AES256-GCM values, Keystore master key). Plain→encrypted migration runs once and deletes plaintext keys. Token saves are suspending and complete before the token is cached/returned; auth provider cache clears on logout. Upstream deprecates EncryptedSharedPreferences (security-crypto 1.1.0 release notes: use platform APIs / direct Keystore) — planned migration to a Keystore-direct store with read-old/write-new/delete-old rollout. Rule #707 in project memory must be updated when that lands.
-- OAuth: Yandex public client + PKCE S256 (`SecureRandom` 32-byte verifier, SHA-256 challenge). No client secret in the APK: only `CLIENT_ID_YANDEX` BuildConfig from env/gradle property; release builds fail when blank. Verifier is short-lived plain prefs, removed in `finally` after exchange (planned move into SecureStore).
+- OAuth: Yandex public client + PKCE S256 (`SecureRandom` 32-byte verifier, SHA-256 challenge). No client secret in the APK: only `CLIENT_ID_YANDEX` BuildConfig from optional env/gradle property (empty allowed; login disabled). Verifier is short-lived plain prefs, removed in `finally` after exchange (planned move into SecureStore).
 - Redirect: `app://auth/auth_yandex` deep link to exported MainActivity. Token endpoint exchanges `code`+`code_verifier`; refresh dedupes via mutex + stored-token comparison, 3-attempt IO retry.
 - Backup: `backup_rules.xml` (pre-API31) and `data_extraction_rules.xml` (API31+, cloud + device-transfer) exclude only the secure-prefs file. Consequence: Room DB and images are included in Auto Backup / device transfer by default; tokens and Gemini key are not (re-login/re-enter key after device migration). This is disclosed in README.
 - Restore safety: zip entries validated (image allowlist, canonical containment, basename staging); DB validated for SQLite integrity + Room identity hash before swap; current DB backed up, staged file renamed in-place, WAL/SHM removed, reopen verified, rollback on failure.
@@ -125,7 +125,7 @@ Default `values/strings.xml`: 289 strings + 2 plurals. Locales (keys present of 
 - CI (`.github/workflows/ci.yml`, push/PR to master): lint job, unit-test job (`./gradlew test`), build job (`assembleDebug assembleRelease bundleRelease`).
 - Release (`.github/workflows/release.yml`, manual dispatch): bump versionCode/name → commit+push bump → validation (`lintRelease testDebugUnitTest`) → build release/debug APK + AAB → sign with `ilharp/sign-android-release` → GitHub Release. Known hardening backlog: validate before bump (today a failed validation leaves master bumped), pin signing action by SHA, verify signatures with `apksigner verify`, release-variant unit tests.
 - Lint: `abortOnError=true` with baseline (294 entries at audit time). Baseline entries are debt, not suppressions to copy: `MissingTranslation`×250 tracks §10 gaps, `BatteryLife`×1 tracks the Play-restricted battery permission in `Permission.kt`.
-- Signing secrets and Yandex client id live in GitHub Secrets (see GITHUB_SETUP.md). No Yandex client secret is used anywhere.
+- Signing secrets live in GitHub Secrets (see GITHUB_SETUP.md). Yandex client id is an optional build env/property, not a secret and not enforced. No Yandex client secret is used anywhere.
 
 ## 13. Known limitations (honest list)
 

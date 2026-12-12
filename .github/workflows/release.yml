@@ -116,8 +116,6 @@ jobs:
 
       - name: 'Run Lint and Tests'
         run: ./gradlew lintRelease testDebugUnitTest
-        env:
-          YANDEX_CLIENT_ID: ${{ secrets.YANDEX_CLIENT_ID }}
 
   build:
     name: Build & Sign
@@ -140,8 +138,6 @@ jobs:
 
       - name: 'Build release artifacts'
         run: ./gradlew assembleRelease assembleDebug bundleRelease
-        env:
-          YANDEX_CLIENT_ID: ${{ secrets.YANDEX_CLIENT_ID }}
 
       - name: 'Sign release APK'
         id: sign_apk

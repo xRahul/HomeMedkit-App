@@ -57,7 +57,7 @@ Requirements: JDK 21, Android SDK 37.
 
 Optional build-time settings:
 
-- `YANDEX_CLIENT_ID` — Yandex OAuth client id. Required for release builds (the build fails when blank on release tasks); debug builds work without it, sync then stays disabled. Pass as environment variable or `-PYANDEX_CLIENT_ID=...`.
+- `YANDEX_CLIENT_ID` — optional Yandex OAuth client id (environment variable or `-PYANDEX_CLIENT_ID=...`). Empty is allowed; Yandex login then stays disabled.
 - Gemini API key is **not** a build setting: enter your own key in app Settings → AI. It is stored encrypted on-device only.
 
 # Documentation
